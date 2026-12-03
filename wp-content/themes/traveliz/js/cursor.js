@@ -487,4 +487,22 @@ jQuery(function($) {
 			}
 		});
 	});
+
+	/**
+	 * City / Region Slider: переход по клику на весь блок слайда.
+	 * Ссылка из data-href (ACF link_2 у городов, link_1 у регионов).
+	 * На картинке дополнительно обычный <a> с той же ссылкой — для SEO.
+	 * Клик по самой ссылке на картинке — браузер переходит сам, JS не мешает.
+	 * Селектор .region ловит и region2 (города), и region.l (регионы).
+	 */
+	$(document).on('click', '.region .carousel-block[data-href]', function (e) {
+		if ($(e.target).closest('a').length) {
+			return;
+		}
+
+		var url = $(this).attr('data-href');
+		if (url) {
+			window.location.href = url;
+		}
+	});
 })(jQuery);

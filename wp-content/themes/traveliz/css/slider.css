@@ -33,6 +33,15 @@ overflow: hidden;
 .carousel-items:active {
    cursor: grabbing;
 }
+.region .carousel-block[data-href]{
+    cursor: pointer;
+}
+.region .city-slide-link,
+.region .region-slide-link{
+    display: block;
+    color: inherit;
+    text-decoration: none;
+}
 .wrap-carusel-block-into{
       display: flex;
     justify-content: space-between;

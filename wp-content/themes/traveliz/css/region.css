@@ -626,6 +626,8 @@ font-size: 23px;
     justify-content: space-between;
 }
 
+
+
 .table-price--v2 .price-row-details {
     grid-column: auto !important;
     margin-top: 0;
@@ -676,7 +678,7 @@ font-size: 23px;
 
 .price-row-right {
     text-align: right;
-    white-space: wrap;
+  
     font-size: 29px;
     font-weight: 800;
     color: #0B2744;

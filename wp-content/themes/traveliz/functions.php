@@ -1672,6 +1672,22 @@ function traveliz_hotel_card_title_allowed_html() {
 	);
 }
 
+/**
+ * City Slider: кнопка Find page.
+ * По названию слайда ищет страницу, где этот город упоминается чаще всего,
+ * и записывает ссылку только в пустое поле. Заполненные поля не трогает.
+ * Код: inc/city-slider-find-page.php
+ */
+require_once get_template_directory() . '/inc/city-slider-find-page.php';
+
+/**
+ * Region Slider: кнопка Find page.
+ * Аналог слайдера городов для Slider Region (slider_1 / репитер slider_11).
+ * По title_1 ищет страницу и пишет URL только в пустое link_1.
+ * Код: inc/region-slider-find-page.php
+ */
+require_once get_template_directory() . '/inc/region-slider-find-page.php';
+
 // Shortcodes
 require_once get_template_directory() . '/shortcode/reviews.php';
 require_once get_template_directory() . '/shortcode/web_expert.php';

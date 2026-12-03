@@ -22,6 +22,8 @@ $title_main = get_field('title_22', 'option');
                                 $s_img   = get_sub_field( 'img_2' );
                                 $s_title = get_sub_field( 'title_2' );
                                 $s_text  = get_sub_field( 'text_2' );
+                                $s_link  = get_sub_field( 'link_2' );
+                                $s_link  = is_string( $s_link ) ? trim( $s_link ) : '';
 
                                 // Обработка URL картинки
                                 $s_img_url = '';
@@ -39,9 +41,15 @@ $title_main = get_field('title_22', 'option');
                                 }
                                 ?>
                                 
-                                <div class="carousel-block">
+                                <div class="carousel-block"<?php echo $s_link !== '' ? ' data-href="' . esc_url( $s_link ) . '"' : ''; ?>>
                                     <div class="wrap-carusel-block-into">
+                                        <?php if ( $s_link !== '' ) : ?>
+                                        <a class="city-slide-link" href="<?php echo esc_url( $s_link ); ?>">
+                                            <img src="<?php echo esc_url( $s_img_url ); ?>" alt="<?php echo esc_attr( wp_strip_all_tags( $s_title ) ); ?>">
+                                        </a>
+                                        <?php else : ?>
                                         <img src="<?php echo esc_url( $s_img_url ); ?>" alt="<?php echo esc_attr( wp_strip_all_tags( $s_title ) ); ?>">
+                                        <?php endif; ?>
                                         
                                         <?php if ( $s_title || $s_text ) : ?>
                                             <div class="carusel-wrap-t">

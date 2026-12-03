@@ -22,7 +22,7 @@ define('FS_METHOD', 'direct');
 //define('WP_TEMP_DIR', dirname(__FILE__) . '/wp-content/upgrade');
 // ** Database settings - You can get this info from your web host ** //
 /** The name of the database for WordPress */
-define( 'DB_NAME', "japan3" );
+define( 'DB_NAME', "japan5" );
 
 /** Database username */
 define( 'DB_USER', "root" );
@@ -31,7 +31,7 @@ define( 'DB_USER', "root" );
 define( 'DB_PASSWORD', "123" );
 
 /** Database hostname */
-define( 'DB_HOST', "127.0.1.29" );
+define( 'DB_HOST', "127.0.1.31" );
 
 /** Database charset to use in creating database tables. */
 define( 'DB_CHARSET', 'utf8mb4' );
