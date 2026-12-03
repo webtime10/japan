@@ -42,6 +42,24 @@ class Divi extends Base {
 	public $integrationSlug = 'divi';
 
 	/**
+	 * The prefix shared by the builder's shortcode tags.
+	 *
+	 * @since 5.0.3
+	 *
+	 * @var string
+	 */
+	protected $shortcodePrefix = 'et_pb_';
+
+	/**
+	 * Opening-tag attributes that hold visible copy, e.g. a module title.
+	 *
+	 * @since 5.0.3
+	 *
+	 * @var array
+	 */
+	protected $textAttributes = [ 'title', 'subhead', 'heading', 'button_text', 'button_one_text', 'button_two_text' ];
+
+	/**
 	 * Init the integration.
 	 *
 	 * @since 4.1.7
@@ -207,23 +225,73 @@ class Divi extends Base {
 	}
 
 	/**
+	 * Returns Divi's own builder version, which is not the theme's.
+	 *
+	 * The Divi Builder PLUGIN runs the builder under any theme, so the theme version is wrong for
+	 * that packaging -- a third-party theme at 5.x would answer "Divi 5" while a 4.x builder is
+	 * running, and the caller would take the Divi 5 path. `ET_BUILDER_PRODUCT_VERSION` is defined
+	 * by the theme and the plugin alike, so it answers for the builder itself; the theme version
+	 * stays as a fallback for a release that stops defining it.
+	 *
+	 * @since 5.0.4
+	 *
+	 * @return string The builder version.
+	 */
+	private function getBuilderVersion() {
+		if ( defined( 'ET_BUILDER_PRODUCT_VERSION' ) ) {
+			return (string) ET_BUILDER_PRODUCT_VERSION;
+		}
+
+		return (string) ( aioseo()->helpers->getThemeVersion( true ) ?? aioseo()->helpers->getThemeVersion() );
+	}
+
+	/**
+	 * Returns whether the integration extracts text instead of rendering on front-end views.
+	 *
+	 * NOTE: The prefix only feeds {@see extractShortcodeText()} inside {@see extractDivi5Text()}, whose
+	 * front-end output must never be followed by a the_content() pass.
+	 *
+	 * @since 5.0.3
+	 *
+	 * @return bool Always false.
+	 */
+	public function extractsTextOnFrontEnd() {
+		return false;
+	}
+
+	/**
+	 * Returns the given attribute value with Divi's encoding undone.
+	 *
+	 * NOTE: Divi stores `"`, `\`, `[` and `]` in attribute values as %22, %92, %91 and %93.
+	 *
+	 * @since 5.0.3
+	 *
+	 * @param  string $value The raw attribute value.
+	 * @return string        The decoded value.
+	 */
+	protected function decodeAttributeValue( $value ) {
+		return str_replace( [ '%22', '%92', '%91', '%93' ], [ '"', '\\', '&#91;', '&#93;' ], $value );
+	}
+
+	/**
 	 * Returns the processed page builder content.
 	 *
 	 * @since   4.9.6
-	 * @version 4.9.9  Reset Divi's module order index after the front-end the_content() pass.
+	 * @version 4.9.9 Reset Divi's module order index after the front-end the_content() pass.
 	 * @version 5.0.2 Extract Divi 5 text from the raw block markup on front-end requests instead of rendering it.
+	 * @version 5.0.3 Reduce legacy et_pb tags to text with {@see extractShortcodeText()} when Divi cannot render them;
+	 *                return an empty string when no text is left.
+	 * @version 5.0.4 Version gate reads the builder version, not the theme's.
 	 *
 	 * @param  int    $postId  The post ID.
 	 * @param  mixed  $content The raw content.
 	 * @return string          The processed content.
 	 */
 	public function processContent( $postId, $content = null ) {
-		$templateVersion = aioseo()->helpers->getThemeVersion( true ) ?? aioseo()->helpers->getThemeVersion();
-
 		// Divi 5+ stores content as blocks whose text lives in block attributes; do_blocks()
 		// (the parent's safe path) does not reliably render them across Divi 5 versions.
 		if (
-			version_compare( (string) $templateVersion, '5.0', '>=' ) &&
+			version_compare( $this->getBuilderVersion(), '5.0', '>=' ) &&
 			! doing_filter( 'the_content' )
 		) {
 			$content = $this->getRawContent( $postId, $content );
@@ -239,6 +307,20 @@ class Divi extends Base {
 			// off-loop renders at its 10000 offset and caches their static CSS (e.g. et_pb_blurb_10000) into the
 			// shared et-cache, which pollutes the real page render.
 			return $this->extractDivi5Text( $content );
+		}
+
+		$content = $this->getRawContent( $postId, $content );
+
+		// Legacy shortcode content cannot render where Divi registers no et_pb shortcodes (observed in WP-CLI
+		// and wp-cron), so the tags would survive as-is. Reduce them to their copy before the parent's the_content
+		// pass texturizes the attribute quotes, after which that copy can no longer be lifted.
+		if ( ! shortcode_exists( 'et_pb_section' ) ) {
+			$content = $this->extractShortcodeText( $content );
+
+			// Nothing to pass on: the parent reads empty content as "none given" and reloads the raw tags.
+			if ( '' === $content ) {
+				return '';
+			}
 		}
 
 		return parent::processContent( $postId, $content );
@@ -280,7 +362,7 @@ class Divi extends Base {
 		$parts = [];
 		foreach ( $blocks as $block ) {
 			if ( ! empty( $block['attrs'] ) && is_array( $block['attrs'] ) ) {
-				$this->collectDivi5InnerContentText( $block['attrs'], $parts );
+				$this->collectDivi5InnerContentText( $block['attrs'], $parts, (string) ( $block['blockName'] ?? '' ) );
 			}
 
 			$innerHtml = trim( (string) ( $block['innerHTML'] ?? '' ) );
@@ -289,7 +371,7 @@ class Divi extends Base {
 				// shortcode string. Returning it verbatim would let the downstream strip_shortcodes()
 				// delete the enclosed copy and empty the description, so reduce it to plain text here.
 				if ( false !== strpos( $innerHtml, '[et_pb_' ) ) {
-					$innerHtml = $this->extractDivi5ShortcodeText( $innerHtml );
+					$innerHtml = $this->extractShortcodeText( $innerHtml );
 				}
 
 				if ( '' !== $innerHtml ) {
@@ -306,76 +388,39 @@ class Divi extends Base {
 	}
 
 	/**
-	 * Reduces raw Divi 4 shortcode markup to plain readable text without rendering it.
-	 *
-	 * Drops only Divi (`et_pb_*`) tags - keeping the text enclosed between them plus the text-bearing
-	 * attributes on their opening tags (e.g. Blurb/CTA titles) - so the downstream strip_shortcodes()
-	 * cannot delete that copy. Bracket literals ([2023]) and non-Divi shortcodes are left untouched.
-	 * Quoted attribute values are treated as opaque, so an inner "]" does not truncate a tag.
-	 *
-	 * NOTE: Pure text extraction on purpose. We must never run this through the_content/do_shortcode
-	 * on the front end - that is the render pass whose side effects break Divi's static CSS.
-	 *
-	 * @since 5.0.2
-	 *
-	 * @param  string $content The raw shortcode content.
-	 * @return string          The extracted text.
-	 */
-	private function extractDivi5ShortcodeText( $content ) {
-		// Match a Divi shortcode tag, treating quoted attribute values as opaque so an inner "]"
-		// (e.g. title="See [PDF] guide") does not terminate the tag early.
-		$tagPattern = '/\[\/?et_pb_(?:[^\]"\']|"[^"]*"|\'[^\']*\')*\]/is';
-
-		// Replace each Divi tag with the visible copy from its opening-tag attributes and drop the tag
-		// itself; leave everything else - enclosed body text, bracket literals like [2023], and any
-		// non-Divi shortcodes - in place, in document order, for the downstream sanitizer.
-		$text = preg_replace_callback(
-			$tagPattern,
-			function ( $matches ) {
-				$tag = $matches[0];
-				if ( 0 === strpos( $tag, '[/' ) ) {
-					return ' ';
-				}
-
-				$parts = [];
-				if ( preg_match_all( '/\b(?:title|subhead|button_text)=(["\'])(.*?)\1/is', $tag, $attributes ) ) {
-					foreach ( $attributes[2] as $value ) {
-						$value = trim( $value );
-						if ( '' !== $value ) {
-							$parts[] = $value;
-						}
-					}
-				}
-
-				return [] === $parts ? ' ' : ' ' . implode( ' ', $parts ) . ' ';
-			},
-			(string) $content
-		);
-
-		return trim( (string) preg_replace( '/\s+/', ' ', (string) $text ) );
-	}
-
-	/**
 	 * Recursively collects `innerContent` attribute values from a Divi 5 block attribute tree.
 	 *
 	 * Values follow the shape `{attribute}.innerContent.{breakpoint}.value` where the value is either
 	 * an HTML/text string or an object with a `text` key (e.g. Blurb titles). Only the desktop
 	 * breakpoint is read since the other breakpoints repeat the same content responsively.
 	 *
-	 * @since 5.0.2
+	 * @since   5.0.2
+	 * @version 5.0.4 Added $blockName and $attrName; skips setting-only attributes, dynamic tokens and Pricing markers.
 	 *
-	 * @param  array $attrs The block attributes (sub)tree.
-	 * @param  array $parts The collected text parts, passed by reference.
+	 * @param  array  $attrs     The block attributes (sub)tree.
+	 * @param  array  $parts     The collected text parts, passed by reference.
+	 * @param  string $blockName The block's name, e.g. `divi/text`.
+	 * @param  string $attrName  The top-level attribute the subtree belongs to.
 	 * @return void
 	 */
-	private function collectDivi5InnerContentText( $attrs, &$parts ) {
+	private function collectDivi5InnerContentText( $attrs, &$parts, $blockName = '', $attrName = '' ) {
+		// Strings stored under `innerContent` that are settings, not page content.
+		$settingAttrs = [
+			'divi/contact-form' => [ 'email', 'redirect' ],
+			'divi/search'       => [ 'searchPlaceholder' ]
+		];
+
 		foreach ( $attrs as $key => $value ) {
 			if ( ! is_array( $value ) ) {
 				continue;
 			}
 
+			if ( '' === $attrName && in_array( $key, $settingAttrs[ $blockName ] ?? [], true ) ) {
+				continue;
+			}
+
 			if ( 'innerContent' !== $key ) {
-				$this->collectDivi5InnerContentText( $value, $parts );
+				$this->collectDivi5InnerContentText( $value, $parts, $blockName, '' === $attrName ? (string) $key : $attrName );
 				continue;
 			}
 
@@ -388,10 +433,15 @@ class Divi extends Base {
 				continue;
 			}
 
-			$desktopValue = trim( $desktopValue );
-
 			// Dynamic content placeholders (e.g. "$variable({...})$") only resolve during a real render.
-			if ( '' === $desktopValue || 0 === strpos( $desktopValue, '$variable(' ) ) {
+			$desktopValue = trim( (string) preg_replace( '/\$variable\(.*?\)\$/s', '', $desktopValue ) );
+
+			// Divi strips a Pricing Table line's leading `+`/`-`, which only picks the line's style.
+			if ( 'divi/pricing-table' === $blockName && 'content' === $attrName ) {
+				$desktopValue = (string) preg_replace( '/(^|\n|<(?:p|br|li)\b[^>]*>)(\s*)[+-]/i', '$1$2', $desktopValue );
+			}
+
+			if ( '' === $desktopValue ) {
 				continue;
 			}
 
@@ -404,14 +454,13 @@ class Divi extends Base {
 	 *
 	 * @since   4.5.2
 	 * @version 4.9.6 Refactored to separate Divi 5+ and Divi 4.x logic.
+	 * @version 5.0.4 Version gate reads the builder version, not the theme's.
 	 *
 	 * @param  int  $postId The Post ID.
 	 * @return bool         Whether or not we should prevent the date from being modified.
 	 */
 	public function limitModifiedDate( $postId ) {
-		$templateVersion = aioseo()->helpers->getThemeVersion( true ) ?? aioseo()->helpers->getThemeVersion();
-
-		return version_compare( $templateVersion, '5.0', '>=' )
+		return version_compare( $this->getBuilderVersion(), '5.0', '>=' )
 			? $this->limitModifiedDateDivi5( $postId )
 			: $this->limitModifiedDateLegacy( $postId );
 	}

@@ -2,8 +2,8 @@
 Contributors: nsp-code, tdgu
 Tags: post order, posts order, post sort, posts sort, post types order
 Requires at least: 2.8
-Tested up to: 7.1.2
-Stable tag: 2.5.6
+Tested up to: 7.1.3
+Stable tag: 2.6.1
 Requires PHP: 5.6
 License: GPLv2 or later
 
@@ -116,6 +116,24 @@ Consider upgrading to our advanced version of this plugin, which offers these fe
 
 == Changelog ==
 
+= 2.6.1 =
+ - Fix: Unintended limit of 7 items instead of 700 in the re-order interface.
+
+= 2.6 =
+ - New option "Enable Items Limit" to enable disable the default limit of 700 objects per page, to avoid page loading issues when large number of items. 
+ - Apply Auto Apply Sort to REST collection queries.
+ - Add menu_order to a Gutenberg/REST post collection query.
+ - Run the code updater only in the admin dashboard
+ 
+
+= 2.5.9 =
+ - Compatibility with Blocksy: sync the ct_content_block to ct-dashboard show/hide option.
+ - Fix: Sort within the default WordPress interface; pagination issue fix. Update for WPML and Polylang. 
+
+= 2.5.7 =
+ - When using WPML, Polylang, Bogo, the park items left out of an order-save runs only for current language objects. 
+ - WordPress 7.1.3 compatibility check and tag update
+ 
 = 2.5.6 =
  - Import the old options structure to the new format.
  - Fix: Text typo.

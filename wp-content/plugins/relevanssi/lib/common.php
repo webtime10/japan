@@ -252,7 +252,9 @@ function relevanssi_default_post_ok( $post_ok, $post_id ) {
 	)
 	&& is_admin() && ! relevanssi_is_live_search() ) {
 		// Only show drafts, pending and future posts in admin search.
-		$post_ok = true;
+		if ( current_user_can( 'read_post', $post_id ) ) {
+			$post_ok = true;
+		}
 	}
 
 	return $post_ok;
@@ -753,6 +755,8 @@ function relevanssi_get_post_status( $post_id ) {
 	if ( is_multisite() ) {
 		$blog_id = get_current_blog_id();
 		$post_id = $blog_id . '|' . $post_id;
+	} else {
+		$post_id = '1|' . $post_id;
 	}
 	if ( isset( $relevanssi_post_array[ $post_id ] ) ) {
 		$status = $relevanssi_post_array[ $post_id ]->post_status;

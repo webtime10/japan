@@ -24,6 +24,15 @@ class Frontend {
 	public $breadcrumbs = [];
 
 	/**
+	 * Whether we are already rendering breadcrumbs.
+	 *
+	 * @since 5.0.2.1
+	 *
+	 * @var bool
+	 */
+	private $isRendering = false;
+
+	/**
 	 * Gets the current page's breadcrumbs.
 	 *
 	 * @since   4.1.1
@@ -101,8 +110,9 @@ class Frontend {
 			}
 
 			if ( is_search() ) {
-				$type      = 'search';
-				$reference = htmlspecialchars( sanitize_text_field( get_search_query() ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 );
+				$type = 'search';
+				// The search query ends up in the crumb that breadcrumbToDisplay() runs do_shortcode() on.
+				$reference = esc_html( aioseo()->helpers->removeShortcodeBrackets( sanitize_text_field( get_search_query() ) ) );
 			}
 
 			if ( is_404() ) {
@@ -123,7 +133,7 @@ class Frontend {
 			global $wp;
 			$paged = [
 				'paged' => get_query_var( 'paged' ) ? get_query_var( 'paged' ) : get_query_var( 'page' ),
-				'link'  => home_url( $wp->request )
+				'link'  => home_url( str_replace( '#', '%23', (string) $wp->request ) )
 			];
 		}
 
@@ -201,11 +211,18 @@ class Frontend {
 	 *
 	 * @since   4.1.1
 	 * @version 4.9.9 Return early when the Tags class isn't initialized yet.
+	 * @version 5.0.2.1 Return early when already rendering; encode leftover square brackets.
 	 *
 	 * @param  bool        $echo Print out the breadcrumb.
 	 * @return string|void       A html breadcrumb.
 	 */
 	public function display( $echo = true ) {
+		// breadcrumbToDisplay() runs do_shortcode() on the finished crumb, so [aioseo_breadcrumbs] in a
+		// template or label would land back here and exhaust the stack.
+		if ( $this->isRendering ) {
+			return;
+		}
+
 		if (
 			in_array( 'breadcrumbsEnable', aioseo()->internalOptions->deprecatedOptions, true ) &&
 			! aioseo()->options->deprecated->breadcrumbs->enable
@@ -228,45 +245,55 @@ class Frontend {
 			return;
 		}
 
-		$breadcrumbs = $this->getBreadcrumbs();
-		if ( empty( $breadcrumbs ) ) {
-			return;
-		}
+		$this->isRendering = true;
 
-		$breadcrumbsCount = count( $breadcrumbs );
-
-		$display = '<div class="aioseo-breadcrumbs">';
-		foreach ( $breadcrumbs as $breadcrumb ) {
-			--$breadcrumbsCount;
-
-			$breadcrumbDisplay = $this->breadcrumbToDisplay( $breadcrumb );
-
-			// Strip link from Last crumb.
-			if (
-				0 === $breadcrumbsCount &&
-				aioseo()->breadcrumbs->showCurrentItem() &&
-				! $this->linkCurrentItem() &&
-				'default' === $breadcrumbDisplay['templateType']
-			) {
-				$breadcrumbDisplay['template'] = $this->stripLink( $breadcrumbDisplay['template'] );
+		try {
+			$breadcrumbs = $this->getBreadcrumbs();
+			if ( empty( $breadcrumbs ) ) {
+				return;
 			}
 
-			$display .= $breadcrumbDisplay['template'];
+			$breadcrumbsCount = count( $breadcrumbs );
 
-			if ( 0 < $breadcrumbsCount ) {
-				$display .= $this->getSeparator();
+			$display = '<div class="aioseo-breadcrumbs">';
+			foreach ( $breadcrumbs as $breadcrumb ) {
+				--$breadcrumbsCount;
+
+				$breadcrumbDisplay = $this->breadcrumbToDisplay( $breadcrumb );
+
+				// Strip link from Last crumb.
+				if (
+					0 === $breadcrumbsCount &&
+					aioseo()->breadcrumbs->showCurrentItem() &&
+					! $this->linkCurrentItem() &&
+					'default' === $breadcrumbDisplay['templateType']
+				) {
+					$breadcrumbDisplay['template'] = $this->stripLink( $breadcrumbDisplay['template'] );
+				}
+
+				$display .= $breadcrumbDisplay['template'];
+
+				if ( 0 < $breadcrumbsCount ) {
+					$display .= $this->getSeparator();
+				}
 			}
+			$display .= '</div>';
+
+			// Final security cleaning.
+			$display = wp_kses_post( $display );
+
+			// Our shortcodes have run. Encode what is left so a later pass (e.g. the_content or a block
+			// widget running do_shortcode() on our output) cannot expand it.
+			$display = str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], $display );
+
+			if ( $echo ) {
+				echo $display; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			}
+
+			return $display;
+		} finally {
+			$this->isRendering = false;
 		}
-		$display .= '</div>';
-
-		// Final security cleaning.
-		$display = wp_kses_post( $display );
-
-		if ( $echo ) {
-			echo $display; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		}
-
-		return $display;
 	}
 
 	/**
@@ -352,13 +379,14 @@ class Frontend {
 	/**
 	 * Helper function to strip a html link from the crumb.
 	 *
-	 * @since 4.1.1
+	 * @since   4.1.1
+	 * @version 5.0.5.1 Match every anchor start tag, not only ones followed by whitespace.
 	 *
 	 * @param  string $html The crumb's html.
 	 * @return string       A crumb html without links.
 	 */
 	public function stripLink( $html ) {
-		return preg_replace( '/<a\s.*?>|<\/a>/is', '', (string) $html );
+		return preg_replace( '/<a(?![a-z0-9-])[^>]*>|<\/a>/i', '', (string) $html );
 	}
 
 	/**

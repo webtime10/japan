@@ -29,7 +29,9 @@
                     add_filter('init',                      array ( $this, 'on_init'));
                     
                     add_filter('pre_get_posts', array ( $this, 'pre_get_posts'));
-                    add_filter('posts_orderby', array ( $this, 'posts_orderby'), 99, 2);                        
+                    add_filter('posts_orderby', array ( $this, 'posts_orderby'), 99, 2); 
+                    
+                    add_action( 'rest_api_init', array( $this, 'register_rest_query_sort_filters' ) );                       
                 }
                 
             
@@ -155,6 +157,109 @@
                         }
                         
                     return $query;
+                }
+            
+            
+            /**
+             * Apply Auto Apply Sort to REST collection queries.
+             *
+             * Gutenberg's Query Loop editor preview retrieves posts through the REST API,
+             * rather than through the frontend Query Loop rendering path.
+             */
+            function register_rest_query_sort_filters()
+                {
+                    $post_types = get_post_types(
+                        array(
+                            'show_in_rest' => TRUE,
+                        ),
+                        'names'
+                    );
+
+                    foreach ( $post_types as $post_type )
+                        {
+                            add_filter(
+                                'rest_' . $post_type . '_query',
+                                array( $this, 'rest_query_apply_custom_order' ),
+                                99,
+                                2
+                            );
+                        }
+                }
+
+
+            /**
+             * Add menu_order to a Gutenberg/REST post collection query.
+             *
+             * @param array           $args    WP_Query arguments prepared by the REST controller.
+             * @param WP_REST_Request $request Current REST request.
+             * @return array
+             */
+            function rest_query_apply_custom_order( $args, $request )
+                {
+                    $options = $this->functions->get_options();
+
+                    if ( strval( $options['autosort'] ) !== '1' )
+                        return $args;
+
+                    if ( isset( $args['ignore_custom_sort'] ) && $args['ignore_custom_sort'] === TRUE )
+                        return $args;
+
+                    $post_type = isset( $args['post_type'] ) ? $args['post_type'] : '';
+
+                    if ( 'nav_menu_item' === $post_type )
+                        return $args;
+
+                    /*
+                     * Match the existing Auto Apply Sort behavior:
+                     * - normally menu_order is ASC;
+                     * - when enabled, respect the Query Loop's selected ASC/DESC direction.
+                     */
+                    $menu_order_direction = 'ASC';
+
+                    if (
+                        strval( $options['use_query_ASC_DESC'] ) === '1'
+                        && isset( $args['order'] )
+                        && in_array( strtoupper( $args['order'] ), array( 'ASC', 'DESC' ), TRUE )
+                    )
+                        {
+                            $menu_order_direction = strtoupper( $args['order'] );
+                        }
+
+                    $existing_orderby = isset( $args['orderby'] ) ? $args['orderby'] : 'date';
+                    $existing_order  = isset( $args['order'] ) ? strtoupper( $args['order'] ) : 'DESC';
+
+                    /*
+                     * Put the saved PTO position first and retain the Query Loop's selected
+                     * order as a deterministic tie-breaker.
+                     */
+                    if ( is_array( $existing_orderby ) )
+                        {
+                            $args['orderby'] = array_merge(
+                                array( 'menu_order' => $menu_order_direction ),
+                                $existing_orderby
+                            );
+                        }
+                    else if ( 'menu_order' !== $existing_orderby )
+                        {
+                            $args['orderby'] = array(
+                                'menu_order'      => $menu_order_direction,
+                                $existing_orderby => $existing_order,
+                            );
+                        }
+                    else
+                        {
+                            $args['orderby'] = array(
+                                'menu_order' => $menu_order_direction,
+                            );
+                        }
+
+                    /*
+                     * The REST query now explicitly contains the complete PTO ordering.
+                     * Avoid the generic posts_orderby() callback adding menu_order a second time.
+                     */
+                    $args['ignore_custom_sort'] = TRUE;
+
+                    return $args;
                 }
             
             
@@ -309,6 +414,9 @@
             */
             function admin_options_print_styles()
                 {
+                    wp_register_style('CPTStyleSheets', CPTURL . '/css/cpt.css', array(), PTO_VERSION );
+                    wp_enqueue_style( 'CPTStyleSheets'); 
+                    
                     wp_register_style('pto-options', CPTURL . '/css/cpt-options.css', array(), PTO_VERSION );
                     wp_enqueue_style( 'pto-options'); 
                 }
@@ -507,12 +615,18 @@
                                                     //sanitize
                                                     $id =   intval ( $id );
                                                     
-                                                    $data = array('menu_order' => $position, 'post_parent' => str_replace('item_', '', $key));
+                                                    $data = array(
+                                                                        'menu_order'  => $position,
+                                                                        'post_parent' => intval( str_replace( 'item_', '', $key ) ),
+                                                                    );
                                                     
                                                     //Deprecated, rely on pto/save-ajax-order 
                                                     $data = apply_filters('post-types-order_save-ajax-order', $data, $key, $id);
                                                     
                                                     $data = apply_filters('pto/save-ajax-order', $data, $key, $id);
+                                                    
+                                                    // Ensure post_parent is an integer after filters.
+                                                    $data['post_parent'] = intval( $data['post_parent'] );
                                                     
                                                     $wpdb->update( $wpdb->posts, $data, array('ID' => $id) );
                                                     
@@ -573,6 +687,171 @@
                     
                     $params         =   array_merge( array( $park_at, $post_type ), array_values( $processed_ids ) );
                     
+                    /*
+                     * Restrict the update to the current WPML language
+                     * only when WPML is active.
+                     */
+                    if ( defined( 'ICL_SITEPRESS_VERSION' ) )
+                        {
+                            $current_language = apply_filters( 'wpml_current_language', null );
+
+                            // Do not modify items if the current language is unknown
+                            // or the language context includes all languages.
+                            if ( ! is_string( $current_language )
+                                || '' === $current_language
+                                || 'all' === strtolower( $current_language ) )
+                            {
+                                return;
+                            }
+
+                            $translations_table = $wpdb->prefix . 'icl_translations';
+
+                            // Get the WPML element type, e.g. "post_post" or "post_product".
+                            $element_type = apply_filters( 'wpml_element_type', $post_type );
+
+                            $sql .= " AND ID IN (
+                                        SELECT element_id
+                                        FROM {$translations_table}
+                                        WHERE element_type = %s
+                                        AND language_code = %s
+                                      )";
+
+                            $params[] = $element_type;
+                            $params[] = $current_language;
+                        }
+                        
+                        
+                    /*
+                     * Polylang support.
+                     */
+                    elseif ( function_exists( 'pll_current_language' ) )
+                        {
+                            $current_language = pll_current_language( 'slug' );
+
+                            // The admin context may not expose a current language.
+                            // In that case, use the language of the first processed post.
+                            if ( ! is_string( $current_language ) || '' === $current_language )
+                            {
+                                $current_language = function_exists( 'pll_get_post_language' )
+                                    ? pll_get_post_language( reset( array_values( $processed_ids ) ), 'slug' )
+                                    : false;
+                            }
+
+                            if ( ! is_string( $current_language )
+                                || '' === $current_language
+                                || 'all' === strtolower( $current_language ) )
+                            {
+                                return;
+                            }
+
+                            /*
+                             * Restrict the update to posts assigned to this language
+                             * through Polylang's language taxonomy.
+                             */
+                            $sql .= " AND ID IN (
+                                        SELECT tr.object_id
+                                        FROM {$wpdb->term_relationships} AS tr
+                                        INNER JOIN {$wpdb->term_taxonomy} AS tt
+                                            ON tt.term_taxonomy_id = tr.term_taxonomy_id
+                                        INNER JOIN {$wpdb->terms} AS t
+                                            ON t.term_id = tt.term_id
+                                        WHERE tt.taxonomy = %s
+                                        AND t.slug = %s
+                                      )";
+
+                            $params[] = 'language';
+                            $params[] = $current_language;
+                        }
+                    /*
+                     * Bogo support.
+                     */
+                    elseif (
+                        function_exists( 'bogo_get_post_locale' )
+                        && function_exists( 'bogo_get_default_locale' )
+                    )
+                    {
+                        // Only apply language filtering to post types managed by Bogo.
+                        if (
+                            function_exists( 'bogo_is_localizable_post_type' )
+                            && ! bogo_is_localizable_post_type( $post_type )
+                        )
+                        {
+                            return;
+                        }
+
+                        $current_locale = false;
+
+                        /*
+                         * Prefer the explicitly selected language in the admin URL.
+                         */
+                        if ( isset( $_REQUEST['lang'] ) )
+                        {
+                            if (
+                                ! is_string( $_REQUEST['lang'] )
+                                || '' === trim( $_REQUEST['lang'] )
+                            )
+                            {
+                                return;
+                            }
+
+                            $requested_language = sanitize_text_field(
+                                wp_unslash( $_REQUEST['lang'] )
+                            );
+
+                            if ( 'all' === strtolower( $requested_language ) )
+                                return;
+
+                            $current_locale = function_exists( 'bogo_get_closest_locale' )
+                                ? bogo_get_closest_locale( $requested_language )
+                                : false;
+
+                            // Do not guess when an explicit language cannot be resolved.
+                            if ( ! is_string( $current_locale ) || '' === $current_locale )
+                                return;
+                        }
+                        else
+                        {
+                            /*
+                             * Otherwise, infer the language from the first processed item.
+                             * This assumes the processed IDs belong to the same language.
+                             */
+                            $current_locale = bogo_get_post_locale(
+                                reset( $processed_ids )
+                            );
+                        }
+
+                        if ( ! is_string( $current_locale ) || '' === $current_locale )
+                            return;
+
+                        /*
+                         * Bogo stores each post's language in the _locale post meta.
+                         *
+                         * Posts without this meta belong to the default language.
+                         * Include those posts only when parking the default language.
+                         */
+                        $sql .= " AND ID IN (
+                                    SELECT p.ID
+                                    FROM {$wpdb->posts} AS p
+                                    LEFT JOIN {$wpdb->postmeta} AS pm
+                                        ON p.ID = pm.post_id
+                                        AND pm.meta_key = %s
+                                    WHERE (
+                                        pm.meta_value = %s";
+
+                        $params[] = '_locale';
+                        $params[] = $current_locale;
+
+                        if ( $current_locale === bogo_get_default_locale() )
+                        {
+                            $sql .= " OR pm.meta_id IS NULL
+                                      OR pm.meta_value = ''";
+                        }
+
+                        $sql .= " )
+                                  )";
+                    }
+                    
+                          
                     $wpdb->query( $wpdb->prepare( $sql, $params ) );
                 }
                 
@@ -640,15 +919,224 @@
                                 400
                             );
                         }
+                        
+                        
+                    $submitted_ids = array();
+
+                    foreach ( $order_data['post'] as $submitted_id )
+                        {
+                            if ( ! is_scalar( $submitted_id ) || absint( $submitted_id ) < 1 )
+                                {
+                                    wp_send_json_error(
+                                        array( 'message' => __( 'Invalid order data.', 'post-types-order' ) ),
+                                        400
+                                    );
+                                }
+
+                            $submitted_ids[] = absint( $submitted_id );
+                        }
+           
+                    
+                    $submitted_ids = array_values( array_unique( array_map( 'absint', $submitted_ids ) ) );
+
+                    $sql = "SELECT ID
+                            FROM {$wpdb->posts}
+                            WHERE post_type = %s
+                            AND post_status IN ('publish', 'pending', 'draft', 'private', 'future', 'inherit')";
+
+                    $sql_params = array( $post_type );
+
+                    $language_code     = null;
+                    $language_provider = null;
+                    $requested_language = null;
+                    $all_languages     = false;
+
+                    // Check the language selected in the admin interface.
+                    if ( isset( $_REQUEST['lang'] ) && is_string( $_REQUEST['lang'] ) )
+                        {
+                            $requested_language = sanitize_text_field(
+                                wp_unslash( $_REQUEST['lang'] )
+                            );
+
+                            if ( strtolower( $requested_language ) === 'all' )
+                                {
+                                    $all_languages = true;
+                                }
+                        }
+
+                    // Detect the language from the submitted items.
+                    if ( ! $all_languages && ! empty( $submitted_ids ) )
+                        {
+                            /*
+                             * WPML support.
+                             */
+                            if ( defined( 'ICL_SITEPRESS_VERSION' ) )
+                                {
+                                    $translations_table = $wpdb->prefix . 'icl_translations';
+
+                                    $element_type = apply_filters(
+                                        'wpml_element_type',
+                                        $post_type
+                                    );
+
+                                    if ( is_string( $element_type ) && '' !== $element_type )
+                                        {
+                                            $placeholders = implode(
+                                                ',',
+                                                array_fill( 0, count( $submitted_ids ), '%d' )
+                                            );
+
+                                            $translation_sql = "SELECT element_id, language_code
+                                                                FROM {$translations_table}
+                                                                WHERE element_type = %s
+                                                                AND element_id IN ($placeholders)";
+
+                                            $translation_params = array_merge(
+                                                array( $element_type ),
+                                                $submitted_ids
+                                            );
+
+                                            $translation_rows = $wpdb->get_results(
+                                                $wpdb->prepare(
+                                                    $translation_sql,
+                                                    $translation_params
+                                                )
+                                            );
+
+                                            $languages_by_id = array();
+
+                                            foreach ( $translation_rows as $row )
+                                                {
+                                                    $languages_by_id[ absint( $row->element_id ) ]
+                                                        = $row->language_code;
+                                                }
+
+                                            // Every submitted item must have a language assignment.
+                                            $all_have_language = true;
+
+                                            foreach ( $submitted_ids as $submitted_id )
+                                                {
+                                                    if (
+                                                        ! isset( $languages_by_id[ $submitted_id ] )
+                                                        || ! is_string( $languages_by_id[ $submitted_id ] )
+                                                        || '' === $languages_by_id[ $submitted_id ]
+                                                    )
+                                                        {
+                                                            $all_have_language = false;
+                                                            break;
+                                                        }
+                                                }
+
+                                            if ( $all_have_language )
+                                                {
+                                                    $languages = array_values(
+                                                        array_unique( array_values( $languages_by_id ) )
+                                                    );
+
+                                                    // Only infer a language when all submitted items
+                                                    // belong to the same language.
+                                                    if ( count( $languages ) === 1 )
+                                                        {
+                                                            $detected_language = $languages[0];
+
+                                                            if (
+                                                                null === $requested_language
+                                                                || '' === $requested_language
+                                                                || $requested_language === $detected_language
+                                                            )
+                                                                {
+                                                                    $language_code = $detected_language;
+                                                                    $language_provider = 'wpml';
+                                                                }
+                                                        }
+                                                }
+                                        }
+                                }
+
+                            /*
+                             * Polylang support.
+                             */
+                            elseif ( function_exists( 'pll_get_post_language' ) )
+                                {
+                                    $submitted_languages = array();
+                                    $all_have_language   = true;
+
+                                    foreach ( $submitted_ids as $submitted_id )
+                                        {
+                                            $language = pll_get_post_language(
+                                                $submitted_id,
+                                                'slug'
+                                            );
+
+                                            if ( ! is_string( $language ) || '' === $language )
+                                                {
+                                                    $all_have_language = false;
+                                                    break;
+                                                }
+
+                                            $submitted_languages[] = $language;
+                                        }
+
+                                    if ( $all_have_language )
+                                        {
+                                            $submitted_languages = array_values(
+                                                array_unique( $submitted_languages )
+                                            );
+
+                                            if ( count( $submitted_languages ) === 1 )
+                                                {
+                                                    $detected_language = $submitted_languages[0];
+
+                                                    if (
+                                                        null === $requested_language
+                                                        || '' === $requested_language
+                                                        || $requested_language === $detected_language
+                                                    )
+                                                        {
+                                                            $language_code = $detected_language;
+                                                            $language_provider = 'polylang';
+                                                        }
+                                                }
+                                        }
+                                }
+                        }
+
+                    /*
+                     * Restrict the complete ordering list to the detected language.
+                     */
+                    if ( 'wpml' === $language_provider )
+                        {
+                            $sql .= " AND ID IN (
+                                        SELECT element_id
+                                        FROM {$wpdb->prefix}icl_translations
+                                        WHERE element_type = %s
+                                        AND language_code = %s
+                                    )";
+
+                            $sql_params[] = apply_filters( 'wpml_element_type', $post_type );
+                            $sql_params[] = $language_code;
+                        }
+                    elseif ( 'polylang' === $language_provider )
+                        {
+                            $sql .= " AND ID IN (
+                                        SELECT tr.object_id
+                                        FROM {$wpdb->term_relationships} AS tr
+                                        INNER JOIN {$wpdb->term_taxonomy} AS tt
+                                            ON tt.term_taxonomy_id = tr.term_taxonomy_id
+                                        INNER JOIN {$wpdb->terms} AS t
+                                            ON t.term_id = tt.term_id
+                                        WHERE tt.taxonomy = %s
+                                        AND t.slug = %s
+                                    )";
+
+                            $sql_params[] = 'language';
+                            $sql_params[] = $language_code;
+                        }
+
+                    $sql .= " ORDER BY menu_order, post_date DESC";
 
                     $results = $wpdb->get_results(
-                        $wpdb->prepare(
-                            "SELECT ID FROM {$wpdb->posts}
-                             WHERE post_type = %s
-                             AND post_status IN ('publish', 'pending', 'draft', 'private', 'future', 'inherit')
-                             ORDER BY menu_order, post_date DESC",
-                            $post_type
-                        )
+                        $wpdb->prepare( $sql, $sql_params )
                     );
 
                     if ( ! is_array( $results ) || empty( $results ) )
@@ -680,24 +1168,7 @@
                         }
 
                     $edit_start_at = ( $paged - 1 ) * $objects_per_page;
-                    $submitted_ids = array();
-
-                    foreach ( $order_data['post'] as $submitted_id )
-                        {
-                            if ( ! is_scalar( $submitted_id ) || absint( $submitted_id ) < 1 )
-                                {
-                                    wp_send_json_error(
-                                        array( 'message' => __( 'Invalid order data.', 'post-types-order' ) ),
-                                        400
-                                    );
-                                }
-
-                            $submitted_ids[] = absint( $submitted_id );
-                        }
-           
-                    
-                    $submitted_ids = array_values( array_unique( array_map( 'absint', $submitted_ids ) ) );
-
+            
                     // Remove any submitted IDs from the existing full list, preserving the order
                     // of everything else in $object_ids.
                     $object_ids = array_values(
@@ -709,8 +1180,11 @@
                         )
                     );
 
-                    // Put the submitted IDs in front, in their submitted order.
-                    $object_ids = array_merge( $submitted_ids, $object_ids );
+                    // Insert the submitted IDs at the beginning of the current page,
+                    // rather than at the beginning of the entire list.
+                    $insert_at = min( $edit_start_at, count( $object_ids ) );
+
+                    array_splice( $object_ids, $insert_at, 0, $submitted_ids );
 
                     /*
                      * This handler renumbers the entire post-type sequence, so every

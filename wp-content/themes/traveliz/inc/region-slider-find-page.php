@@ -56,12 +56,13 @@ function traveliz_region_slider_add_link_subfield( $field ) {
 		}
 	}
 
+	$parent_key = ! empty( $field['key'] ) ? $field['key'] : 'field_698ca0c86393b';
 	$field['sub_fields'][] = array(
 		'key'          => 'field_traveliz_region_slide_link',
 		'label'        => 'Link',
 		'name'         => 'link_1',
 		'type'         => 'url',
-		'parent'       => 'field_698ca0c86393b',
+		'parent'       => $parent_key,
 		'instructions' => 'Find page fills this only when the field is empty. A link you type yourself is kept.',
 		'required'     => 0,
 		'wrapper'      => array(
@@ -73,6 +74,7 @@ function traveliz_region_slider_add_link_subfield( $field ) {
 
 	return $field;
 }
+add_filter( 'acf/load_field/name=slider_11', 'traveliz_region_slider_add_link_subfield' );
 add_filter( 'acf/load_field/key=field_698ca0c86393b', 'traveliz_region_slider_add_link_subfield' );
 
 /**
@@ -123,14 +125,20 @@ function traveliz_region_slider_find_page_assets( $hook ) {
 
 	$js = <<<'JS'
 (function () {
+	function findBox() {
+		return document.querySelector('.acf-field[data-name="slider_11"]')
+			|| document.querySelector('.acf-field[data-key="field_698ca0c86393b"]');
+	}
+
 	function boot() {
-		var box = document.querySelector('.acf-field[data-key="field_698ca0c86393b"]');
+		var box = findBox();
 		if (!box || box.dataset.findPageReady === '1') {
-			return;
+			return !!box;
 		}
 		box.dataset.findPageReady = '1';
 
 		var bar = document.createElement('p');
+		bar.className = 'traveliz-find-page-bar';
 		bar.style.margin = '12px 0';
 		var btn = document.createElement('button');
 		btn.type = 'button';
@@ -143,6 +151,10 @@ function traveliz_region_slider_find_page_assets( $hook ) {
 		box.parentNode.insertBefore(bar, box);
 
 		btn.addEventListener('click', function () {
+			if (!window.travelizRegionSliderFind) {
+				note.textContent = 'Script config missing.';
+				return;
+			}
 			var jobs = [];
 			box.querySelectorAll('.acf-row:not(.acf-clone)').forEach(function (row) {
 				var titleInput = row.querySelector('.acf-field[data-name="title_1"] input');
@@ -197,6 +209,7 @@ function traveliz_region_slider_find_page_assets( $hook ) {
 						}
 						job.input.value = url;
 						job.input.dispatchEvent(new Event('change', { bubbles: true }));
+						job.input.dispatchEvent(new Event('input', { bubbles: true }));
 						filled++;
 					});
 					var message = 'Filled ' + filled + ' empty field' + (filled === 1 ? '' : 's') + '.';
@@ -212,19 +225,40 @@ function traveliz_region_slider_find_page_assets( $hook ) {
 					btn.disabled = false;
 				});
 		});
+		return true;
 	}
 
+	function start() {
+		if (boot()) {
+			return;
+		}
+		var tries = 0;
+		var timer = setInterval(function () {
+			tries++;
+			if (boot() || tries >= 40) {
+				clearInterval(timer);
+			}
+		}, 250);
+	}
+
+	if (window.acf && typeof window.acf.addAction === 'function') {
+		window.acf.addAction('ready', start);
+	}
 	if (document.readyState === 'loading') {
-		document.addEventListener('DOMContentLoaded', boot);
+		document.addEventListener('DOMContentLoaded', start);
 	} else {
-		boot();
+		start();
 	}
 })();
 JS;
 
-	wp_register_script( 'traveliz-region-slider-find-page', false, array(), '1.0.0', true );
+	$deps = array( 'jquery' );
+	if ( wp_script_is( 'acf-input', 'registered' ) || wp_script_is( 'acf-input', 'enqueued' ) ) {
+		$deps[] = 'acf-input';
+	}
+
+	wp_register_script( 'traveliz-region-slider-find-page', false, $deps, '1.0.1', true );
 	wp_enqueue_script( 'traveliz-region-slider-find-page' );
-	wp_add_inline_script( 'traveliz-region-slider-find-page', $js );
 	wp_localize_script(
 		'traveliz-region-slider-find-page',
 		'travelizRegionSliderFind',
@@ -233,5 +267,6 @@ JS;
 			'nonce'   => wp_create_nonce( 'traveliz_region_slider_find_page' ),
 		)
 	);
+	wp_add_inline_script( 'traveliz-region-slider-find-page', $js );
 }
 add_action( 'admin_enqueue_scripts', 'traveliz_region_slider_find_page_assets' );

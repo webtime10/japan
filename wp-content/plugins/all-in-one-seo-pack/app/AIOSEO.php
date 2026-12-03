@@ -239,6 +239,12 @@ namespace AIOSEO\Plugin {
 			$this->networkSensitiveOptions = ( $this->pro && $this->helpers->isPluginNetworkActivated() ) ? new Pro\Options\NetworkSensitiveOptions() : null;
 			$this->uninstall               = new Common\Main\Uninstall();
 
+			// Updates and migrations would recreate the tables and options an uninstall is about to remove, or, when
+			// Lite and Pro are deleted together, the ones the first plugin's uninstall already removed.
+			if ( $this->core->isUninstalling() ) {
+				return;
+			}
+
 			// Run pre-updates.
 			$this->preUpdates = $this->pro ? new Pro\Main\PreUpdates() : new Common\Main\PreUpdates();
 
@@ -248,9 +254,13 @@ namespace AIOSEO\Plugin {
 			$this->migrationRunner = new Common\Main\Migrations\MigrationRunner();
 			$this->migrationRunner->register( new Common\Main\Migrations\Definitions\DropLegacyCacheIndexes() );
 			$this->migrationRunner->register( new Common\Main\Migrations\Definitions\UnscheduleAiCreditFetch() );
+			$this->migrationRunner->register( new Common\Main\Migrations\Definitions\DropLegacyOgImageDimensionColumns() );
+			$this->migrationRunner->register( new Common\Main\Migrations\Definitions\ClearDuplicateCanonicalUrls() );
+			$this->migrationRunner->register( new Common\Main\Migrations\Definitions\ReopenDefaultTaglineCheck() );
 			if ( $this->pro ) {
 				$this->migrationRunner->register( new Pro\Main\Migrations\Definitions\AddUploadFilesCapability() );
 				$this->migrationRunner->register( new Pro\Main\Migrations\Definitions\AddTruSeoTermColumns() );
+				$this->migrationRunner->register( new Pro\Main\Migrations\Definitions\FixDoubleEncodedSourceUrlMatch() );
 			}
 			$this->migrationRunner->run();
 		}

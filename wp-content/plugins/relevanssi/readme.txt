@@ -3,9 +3,9 @@ Contributors: msaari
 Donate link: https://www.relevanssi.com/buy-premium/
 Tags: search, relevance, better search, product search, woocommerce search
 Requires at least: 4.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.1
-Stable tag: 4.28.4
+Stable tag: 4.28.10
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -128,6 +128,32 @@ Each document database is full of useless words. All the little words that appea
 * John Calahan for extensive 4.0 beta testing.
 
 == Changelog ==
+= 4.28.10 =
+* Security: Even more effective block against meta query blind oracle attacks.
+* Security: Block stored cross-site scripting attack through post tags and `relevanssi_the_tags()`.
+
+= 4.28.9 =
+* Security: Even more effective block against meta query blind oracle attacks.
+* New feature: New filter hook `relevanssi_allow_meta_queries_in_admin_search` controls whether authors and contributors can use meta queries in the admin search. By default it is not allowed.
+* Minor fix: Big reduction in the number of database queries made when searching.
+
+= 4.28.8 =
+* Fixes fatal errors from specific meta_queries.
+
+= 4.28.7 =
+* Security: Admin search gave users access to draft posts from other users.
+* Security: More effective block against meta query REGEXP blind oracle attack.
+* New feature: New filter hook `relevanssi_query_arg_allowlist` controls the query arguments allowed in the admin search.
+
+= 4.28.6 =
+* Security: Highlighting in comment text has been removed to prevent a XSS vulnerability.
+* Minor fix: Better handling of one-letter search terms in Did you mean? suggestions.
+
+= 4.28.5 =
+* Security: Fixes an object injection vulnerability that happened in adding stopwords with Polylang.
+* New feature: New filter hook `relevanssi_term_balance_power` lets you add a penalty for uneven search term distribution in documents.
+* Minor fix: Search results breakdowns now calculate term counts correctly.
+
 = 4.28.4 =
 * Security: Fixes a XSS vulnerability based on indexing comments and showing comment content in excerpts.
 * New feature: A Did You Mean? suggestion block.
@@ -153,5 +179,5 @@ Each document database is full of useless words. All the little words that appea
 * Compatibility: Added support for Slim SEO 'Hide from search results' feature.
 
 == Upgrade notice ==
-= 4.28.4 =
-* XSS vulnerability from comment excerpts fixed.
+= 4.28.10 =
+* Security fixes against blind oracle attacks and stored cross-site scripting.

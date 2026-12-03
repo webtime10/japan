@@ -15,6 +15,18 @@ use AIOSEO\Plugin\Common\Models;
  */
 class Ai {
 	/**
+	 * The longest single block optimize-post will send.
+	 *
+	 * NOTE: a longer block is skipped rather than shortened, because the client replaces the whole
+	 * block with the result ({@see \AIOSEO\Plugin\Common\Api\Ai::sanitizeOptimizePostContent}).
+	 *
+	 * @since 5.0.4
+	 *
+	 * @var int
+	 */
+	const MAX_OPTIMIZE_BLOCK_LENGTH = 10000;
+
+	/**
 	 * Stores the access token.
 	 *
 	 * @since 4.8.4
@@ -72,12 +84,19 @@ class Ai {
 	/**
 	 * Generates title suggestions based on the provided content and options.
 	 *
-	 * @since 4.8.4
+	 * @since   4.8.4
+	 * @version 5.0.3 Forwards the error code of a failed generation.
+	 * @version 5.0.6 Refuse when AI is disabled.
 	 *
 	 * @param  \WP_REST_Request  $request The REST Request
 	 * @return \WP_REST_Response          The response.
 	 */
 	public static function generateTitles( $request ) {
+		$aiDisabledResponse = self::getAiDisabledResponse();
+		if ( $aiDisabledResponse ) {
+			return $aiDisabledResponse;
+		}
+
 		try {
 			$body         = $request->get_json_params();
 			$postId       = ! empty( $body['postId'] ) ? (int) $body['postId'] : 0;
@@ -88,7 +107,7 @@ class Ai {
 			$options      = $body['options'] ?? [];
 
 			if ( ! current_user_can( 'edit_post', $postId ) ) {
-				throw new ApiException( 'unauthorized', 'Unauthorized.', 401 );
+				throw new ApiException( 'unauthorized', 'Unauthorized.', 403 );
 			}
 
 			$wpObject = $postId ? aioseo()->helpers->getPost( $postId ) : null;
@@ -132,7 +151,7 @@ class Ai {
 			] );
 
 			if ( ! $result['success'] ) {
-				throw new ApiException( 'generation_failed', esc_html( $result['message'] ) );
+				throw new ApiException( $result['code'] ?? 'generation_failed', esc_html( $result['message'] ) );
 			}
 
 			return new \WP_REST_Response( [
@@ -152,12 +171,19 @@ class Ai {
 	/**
 	 * Generates description suggestions based on the provided content and options.
 	 *
-	 * @since 4.8.4
+	 * @since   4.8.4
+	 * @version 5.0.3 Forwards the error code of a failed generation.
+	 * @version 5.0.6 Refuse when AI is disabled.
 	 *
 	 * @param  \WP_REST_Request  $request The REST Request
 	 * @return \WP_REST_Response          The response.
 	 */
 	public static function generateDescriptions( $request ) {
+		$aiDisabledResponse = self::getAiDisabledResponse();
+		if ( $aiDisabledResponse ) {
+			return $aiDisabledResponse;
+		}
+
 		try {
 			$body         = $request->get_json_params();
 			$postId       = ! empty( $body['postId'] ) ? (int) $body['postId'] : 0;
@@ -168,7 +194,7 @@ class Ai {
 			$options      = $body['options'] ?? [];
 
 			if ( ! current_user_can( 'edit_post', $postId ) ) {
-				throw new ApiException( 'unauthorized', 'Unauthorized.', 401 );
+				throw new ApiException( 'unauthorized', 'Unauthorized.', 403 );
 			}
 
 			$wpObject = $postId ? aioseo()->helpers->getPost( $postId ) : null;
@@ -212,7 +238,7 @@ class Ai {
 			] );
 
 			if ( ! $result['success'] ) {
-				throw new ApiException( 'generation_failed', esc_html( $result['message'] ) );
+				throw new ApiException( $result['code'] ?? 'generation_failed', esc_html( $result['message'] ) );
 			}
 
 			return new \WP_REST_Response( [
@@ -232,12 +258,18 @@ class Ai {
 	/**
 	 * Generates ALT text for an image attachment.
 	 *
-	 * @since 4.9.6
+	 * @since   4.9.6
+	 * @version 5.0.6 Refuse when AI is disabled.
 	 *
 	 * @param  \WP_REST_Request  $request The REST Request
 	 * @return \WP_REST_Response          The response.
 	 */
 	public static function generateImageAlt( $request ) {
+		$aiDisabledResponse = self::getAiDisabledResponse();
+		if ( $aiDisabledResponse ) {
+			return $aiDisabledResponse;
+		}
+
 		try {
 			$body         = $request->get_json_params();
 			$attachmentId = ! empty( $body['attachmentId'] ) ? (int) $body['attachmentId'] : 0;
@@ -247,7 +279,7 @@ class Ai {
 			}
 
 			if ( ! current_user_can( 'edit_post', $attachmentId ) ) {
-				throw new ApiException( 'unauthorized', 'Unauthorized.', 401 );
+				throw new ApiException( 'unauthorized', 'Unauthorized.', 403 );
 			}
 
 			$attachment = get_post( $attachmentId );
@@ -280,12 +312,18 @@ class Ai {
 	/**
 	 * Generates social posts based on the provided content and options.
 	 *
-	 * @since 4.8.4
+	 * @since   4.8.4
+	 * @version 5.0.6 Refuse when AI is disabled.
 	 *
 	 * @param  \WP_REST_Request  $request The REST Request
 	 * @return \WP_REST_Response          The response.
 	 */
 	public static function generateSocialPosts( $request ) {
+		$aiDisabledResponse = self::getAiDisabledResponse();
+		if ( $aiDisabledResponse ) {
+			return $aiDisabledResponse;
+		}
+
 		$body        = $request->get_json_params();
 		$postId      = ! empty( $body['postId'] ) ? (int) $body['postId'] : 0;
 		$postContent = ! empty( $body['postContent'] ) ? $body['postContent'] : '';
@@ -299,7 +337,7 @@ class Ai {
 			], 400 );
 		}
 
-		if ( strlen( $postContent ) < aioseo()->ai->options['minContentLength'] ) {
+		if ( strlen( wp_strip_all_tags( $postContent ) ) < aioseo()->ai->options['minContentLength'] ) {
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => 'Post content is too short to generate AI content.'
@@ -310,7 +348,7 @@ class Ai {
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => 'Unauthorized.'
-			], 401 );
+			], 403 );
 		}
 
 		$options = array_map( [ aioseo()->helpers, 'sanitizeOption' ], $options );
@@ -319,7 +357,8 @@ class Ai {
 			'timeout' => 60,
 			'headers' => aioseo()->ai->getRequestHeaders(),
 			'body'    => wp_json_encode( [
-				'postContent' => $postContent,
+				// Bounded at the wire, after the floor above measured the whole content.
+				'postContent' => aioseo()->ai->truncatePostContent( $postContent ),
 				'url'         => $permalink,
 				'tone'        => $options['tone'],
 				'audience'    => $options['audience'],
@@ -390,7 +429,8 @@ class Ai {
 	/**
 	 * Generates a completion for the assistant.
 	 *
-	 * @since 4.8.8
+	 * @since   4.8.8
+	 * @version 5.0.6 Refuse when AI is disabled.
 	 *
 	 * @param  \WP_REST_Request $request The REST Request
 	 * @return void
@@ -410,6 +450,13 @@ class Ai {
 		if ( ! current_user_can( 'edit_post', $postId ) ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SSE format with JSON-encoded data.
 			echo $sseDataPrefix . wp_json_encode( [ 'error' => 'Unauthorized.' ] ) . "\n\n";
+			flush();
+			exit;
+		}
+
+		if ( aioseo()->ai->isDisabled() ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SSE format with JSON-encoded data.
+			echo $sseDataPrefix . wp_json_encode( [ 'error' => 'AI features are disabled.' ] ) . "\n\n";
 			flush();
 			exit;
 		}
@@ -480,7 +527,9 @@ class Ai {
 	/**
 	 * Generates an image based on the provided prompt and other options.
 	 *
-	 * @since 4.8.8
+	 * @since   4.8.8
+	 * @version 5.0.3 Require the upload_files capability and authorize the seed image.
+	 * @version 5.0.5 Refuse when AI is disabled; added error codes to the refusals.
 	 *
 	 * @param  \WP_REST_Request  $request The REST Request
 	 * @return \WP_REST_Response          The response.
@@ -500,11 +549,16 @@ class Ai {
 			$model = 'gemini-3.1-flash-image';
 		}
 
-		if ( ! current_user_can( 'edit_post', $postId ) ) {
+		if ( ! current_user_can( 'edit_post', $postId ) || ! current_user_can( 'upload_files' ) ) {
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => 'Unauthorized.'
-			], 401 );
+			], 403 );
+		}
+
+		$aiDisabledResponse = self::getAiDisabledResponse();
+		if ( $aiDisabledResponse ) {
+			return $aiDisabledResponse;
 		}
 
 		try {
@@ -516,7 +570,25 @@ class Ai {
 			$foundSelectedImage = [];
 
 			if ( ! empty( $selectedImageId ) ) {
-				$foundSelectedImage = wp_list_filter( $postImages, [ 'id' => $selectedImageId ] )[0] ?? $foundSelectedImage;
+				// `wp_list_filter()` keeps the original keys, so the match is rarely at index 0.
+				$foundSelectedImage = array_values( wp_list_filter( $postImages, [ 'id' => $selectedImageId ] ) )[0] ?? $foundSelectedImage;
+
+				// A seed is either one of this post's own AI images, which `edit_post` above already
+				// covers, or an attachment the caller could pick in the media modal. `read_post`
+				// matches what that modal offers a `upload_files` holder; `edit_post` would reject
+				// library images the caller didn't upload themselves.
+				if ( empty( $foundSelectedImage ) && ! current_user_can( 'read_post', $selectedImageId ) ) {
+					return new \WP_REST_Response( [
+						'success' => false,
+						'code'    => 'seed_image_forbidden',
+						'message' => 'You are not allowed to use the selected image.'
+					], 403 );
+				}
+
+				// Without this, any attached file would be base64'd and sent to the AI service.
+				if ( ! aioseo()->helpers->attachmentIs( 'image', $selectedImageId ) ) {
+					throw new \Exception( 'The selected image is not an image attachment.' );
+				}
 			}
 
 			$response = aioseo()->helpers->wpRemotePost( aioseo()->ai->getAiGeneratorApiUrl() . 'image/', [
@@ -600,7 +672,7 @@ class Ai {
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => 'Unauthorized.'
-			], 401 );
+			], 403 );
 		}
 
 		$images = aioseo()->ai->image->getByPostId( $postId );
@@ -617,7 +689,8 @@ class Ai {
 	/**
 	 * Deletes the images generated for a post.
 	 *
-	 * @since 4.8.8
+	 * @since   4.8.8
+	 * @version 5.0.5 Only deletes AI-generated attachments; other IDs are returned in failedIds.
 	 *
 	 * @param  \WP_REST_Request  $request The REST Request
 	 * @return \WP_REST_Response          The response.
@@ -633,12 +706,12 @@ class Ai {
 			], 400 );
 		}
 
-		// Filter to only IDs the user can delete.
+		// Filter to only AI-generated IDs the user can delete; this force-deletes, so ordinary uploads must never pass.
 		$authorizedIds   = [];
 		$unauthorizedIds = [];
 		foreach ( $ids as $id ) {
 			$id = (int) $id;
-			if ( current_user_can( 'delete_post', $id ) ) {
+			if ( aioseo()->ai->image->isAiGenerated( $id ) && current_user_can( 'delete_post', $id ) ) {
 				$authorizedIds[] = $id;
 			} else {
 				$unauthorizedIds[] = $id;
@@ -649,7 +722,7 @@ class Ai {
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => 'Unauthorized.'
-			], 401 );
+			], 403 );
 		}
 
 		aioseo()->ai->image->deleteImages( $authorizedIds );
@@ -663,12 +736,18 @@ class Ai {
 	/**
 	 * Generates FAQs based on the provided content and options.
 	 *
-	 * @since 4.8.4
+	 * @since   4.8.4
+	 * @version 5.0.6 Refuse when AI is disabled.
 	 *
 	 * @param  \WP_REST_Request  $request The REST Request
 	 * @return \WP_REST_Response          The response.
 	 */
 	public static function generateFaqs( $request ) {
+		$aiDisabledResponse = self::getAiDisabledResponse();
+		if ( $aiDisabledResponse ) {
+			return $aiDisabledResponse;
+		}
+
 		$body        = $request->get_json_params();
 		$postId      = ! empty( $body['postId'] ) ? (int) $body['postId'] : 0;
 		$postContent = ! empty( $body['postContent'] ) ? $body['postContent'] : '';
@@ -683,7 +762,7 @@ class Ai {
 			], 400 );
 		}
 
-		if ( strlen( $postContent ) < aioseo()->ai->options['minContentLength'] ) {
+		if ( strlen( wp_strip_all_tags( $postContent ) ) < aioseo()->ai->options['minContentLength'] ) {
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => 'Post content is too short to generate AI content.'
@@ -694,7 +773,7 @@ class Ai {
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => 'Unauthorized.'
-			], 401 );
+			], 403 );
 		}
 
 		foreach ( $options as $k => $option ) {
@@ -710,7 +789,8 @@ class Ai {
 			'timeout' => 60,
 			'headers' => aioseo()->ai->getRequestHeaders(),
 			'body'    => wp_json_encode( [
-				'postContent' => $postContent,
+				// Bounded at the wire, after the floor above measured the whole content.
+				'postContent' => aioseo()->ai->truncatePostContent( $postContent ),
 				'tone'        => $options['tone'],
 				'audience'    => $options['audience'],
 				'rephrase'    => $rephrase,
@@ -781,19 +861,26 @@ class Ai {
 	/**
 	 * Generates schema markup based on the provided content.
 	 *
-	 * @since 4.9.6
+	 * @since   4.9.6
+	 * @version 5.0.3 Forwards the error code of a failed generation.
+	 * @version 5.0.6 Refuse when AI is disabled.
 	 *
 	 * @param  \WP_REST_Request  $request The REST Request
 	 * @return \WP_REST_Response          The response.
 	 */
 	public static function generateSchemas( $request ) {
+		$aiDisabledResponse = self::getAiDisabledResponse();
+		if ( $aiDisabledResponse ) {
+			return $aiDisabledResponse;
+		}
+
 		try {
 			$body        = $request->get_json_params();
 			$postId      = ! empty( $body['postId'] ) ? (int) $body['postId'] : 0;
 			$postContent = ! empty( $body['postContent'] ) ? $body['postContent'] : '';
 
 			if ( ! current_user_can( 'edit_post', $postId ) ) {
-				throw new ApiException( 'unauthorized', 'Unauthorized.', 401 );
+				throw new ApiException( 'unauthorized', 'Unauthorized.', 403 );
 			}
 
 			$wpObject = $postId ? aioseo()->helpers->getPost( $postId ) : null;
@@ -813,7 +900,7 @@ class Ai {
 			$result = aioseo()->ai->generateSchemas( $body );
 
 			if ( ! $result['success'] ) {
-				throw new ApiException( 'generation_failed', esc_html( $result['message'] ) );
+				throw new ApiException( $result['code'] ?? 'generation_failed', esc_html( $result['message'] ) );
 			}
 
 			return new \WP_REST_Response( [
@@ -833,12 +920,18 @@ class Ai {
 	/**
 	 * Generates key points based on the provided content and options.
 	 *
-	 * @since 4.8.4
+	 * @since   4.8.4
+	 * @version 5.0.6 Refuse when AI is disabled.
 	 *
 	 * @param  \WP_REST_Request  $request The REST Request
 	 * @return \WP_REST_Response          The response.
 	 */
 	public static function generateKeyPoints( $request ) {
+		$aiDisabledResponse = self::getAiDisabledResponse();
+		if ( $aiDisabledResponse ) {
+			return $aiDisabledResponse;
+		}
+
 		$body        = $request->get_json_params();
 		$postId      = ! empty( $body['postId'] ) ? (int) $body['postId'] : 0;
 		$postContent = ! empty( $body['postContent'] ) ? $body['postContent'] : '';
@@ -853,7 +946,7 @@ class Ai {
 			], 400 );
 		}
 
-		if ( strlen( $postContent ) < aioseo()->ai->options['minContentLength'] ) {
+		if ( strlen( wp_strip_all_tags( $postContent ) ) < aioseo()->ai->options['minContentLength'] ) {
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => 'Post content is too short to generate AI content.'
@@ -864,7 +957,7 @@ class Ai {
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => 'Unauthorized.'
-			], 401 );
+			], 403 );
 		}
 
 		foreach ( $options as $k => $option ) {
@@ -880,7 +973,8 @@ class Ai {
 			'timeout' => 60,
 			'headers' => aioseo()->ai->getRequestHeaders(),
 			'body'    => wp_json_encode( [
-				'postContent' => $postContent,
+				// Bounded at the wire, after the floor above measured the whole content.
+				'postContent' => aioseo()->ai->truncatePostContent( $postContent ),
 				'tone'        => $options['tone'],
 				'audience'    => $options['audience'],
 				'rephrase'    => $rephrase,
@@ -1007,12 +1101,18 @@ class Ai {
 	 * the per-analyzer prompt construction and returns a `results` envelope keyed by issue
 	 * id that the frontend fans out into its per-item suggestion cache.
 	 *
-	 * @since 5.0.0
+	 * @since   5.0.0
+	 * @version 5.0.6 Refuse when AI is disabled.
 	 *
 	 * @param  \WP_REST_Request  $request The REST Request.
 	 * @return \WP_REST_Response          The response.
 	 */
 	public static function generateTruSeoSuggestion( $request ) {
+		$aiDisabledResponse = self::getAiDisabledResponse();
+		if ( $aiDisabledResponse ) {
+			return $aiDisabledResponse;
+		}
+
 		$body           = $request->get_json_params();
 		$postId         = ! empty( $body['postId'] ) ? (int) $body['postId'] : 0;
 		$analyzer       = ! empty( $body['analyzer'] ) ? sanitize_text_field( $body['analyzer'] ) : '';
@@ -1068,7 +1168,7 @@ class Ai {
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => 'Unauthorized.'
-			], 401 );
+			], 403 );
 		}
 
 		// Sanitize options.
@@ -1205,12 +1305,18 @@ class Ai {
 	 * blocks that need work and returns the replacement block(s) per id. This proxies the request,
 	 * syncs credits, and returns the optimized fields plus the per-block content changes.
 	 *
-	 * @since 5.0.0
+	 * @since   5.0.0
+	 * @version 5.0.6 Refuse when AI is disabled.
 	 *
 	 * @param  \WP_REST_Request  $request The REST Request.
 	 * @return \WP_REST_Response          The response.
 	 */
 	public static function generateTruSeoOptimizePost( $request ) {
+		$aiDisabledResponse = self::getAiDisabledResponse();
+		if ( $aiDisabledResponse ) {
+			return $aiDisabledResponse;
+		}
+
 		$body           = $request->get_json_params();
 		$postId         = ! empty( $body['postId'] ) ? (int) $body['postId'] : 0;
 		$seoTitle       = isset( $body['seo_title'] ) ? sanitize_text_field( (string) $body['seo_title'] ) : '';
@@ -1232,26 +1338,38 @@ class Ai {
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => 'Unauthorized.'
-			], 401 );
+			], 403 );
 		}
 
 		foreach ( $options as $k => $option ) {
 			$options[ $k ] = aioseo()->helpers->sanitizeOption( $option );
 		}
 
-		$response = aioseo()->helpers->wpRemotePost( untrailingslashit( aioseo()->ai->getAiGeneratorApiUrl() ) . '/truseo/optimize-post/', [
-			'timeout' => 60,
-			'headers' => aioseo()->ai->getRequestHeaders(),
-			'body'    => wp_json_encode( [
-				'seo_title'       => $seoTitle,
-				'seo_description' => $seoDescription,
-				'focus_keyword'   => $focusKeyword,
-				'post_title'      => $postTitle,
-				'locale'          => $locale,
-				'options'         => $options,
-				'content'         => $content
-			] )
+		$requestBody = wp_json_encode( [
+			'seo_title'       => $seoTitle,
+			'seo_description' => $seoDescription,
+			'focus_keyword'   => $focusKeyword,
+			'post_title'      => $postTitle,
+			'locale'          => $locale,
+			'options'         => $options,
+			'content'         => $content
 		] );
+
+		$response = aioseo()->helpers->wpRemotePost( untrailingslashit( aioseo()->ai->getAiGeneratorApiUrl() ) . '/truseo/optimize-post/', [
+			'timeout' => 90,
+			'headers' => array_merge( aioseo()->ai->getRequestHeaders(), [
+				'X-AIOSEO-Request-Key' => md5( $postId . '|' . $requestBody )
+			] ),
+			'body'    => $requestBody
+		] );
+
+		if ( is_wp_error( $response ) && false !== strpos( $response->get_error_message(), 'cURL error 28' ) ) {
+			return new \WP_REST_Response( [
+				'success' => false,
+				'code'    => 'request_timeout',
+				'message' => 'Optimizing this post is taking longer than usual. Please wait a few minutes before trying again.'
+			], 504 );
+		}
 
 		$responseCode = wp_remote_retrieve_response_code( $response );
 		$responseBody = json_decode( wp_remote_retrieve_body( $response ) );
@@ -1298,12 +1416,18 @@ class Ai {
 	 * the request, syncs credits, handles `insufficient_credits`, and returns the sanitized
 	 * results. An empty `correction` with `addToDictionary` false means leave the word as-is.
 	 *
-	 * @since 5.0.0
+	 * @since   5.0.0
+	 * @version 5.0.6 Refuse when AI is disabled.
 	 *
 	 * @param  \WP_REST_Request  $request The REST Request.
 	 * @return \WP_REST_Response          The response.
 	 */
 	public static function generateTruSeoSpelling( $request ) {
+		$aiDisabledResponse = self::getAiDisabledResponse();
+		if ( $aiDisabledResponse ) {
+			return $aiDisabledResponse;
+		}
+
 		$body    = $request->get_json_params();
 		$postId  = ! empty( $body['postId'] ) ? (int) $body['postId'] : 0;
 		$locale  = ! empty( $body['locale'] ) ? sanitize_text_field( $body['locale'] ) : get_locale();
@@ -1321,7 +1445,7 @@ class Ai {
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => 'Unauthorized.'
-			], 401 );
+			], 403 );
 		}
 
 		foreach ( $options as $k => $option ) {
@@ -1460,6 +1584,11 @@ class Ai {
 				continue;
 			}
 
+			// Skipped, not shortened: the client replaces the whole block with the rewrite.
+			if ( self::MAX_OPTIMIZE_BLOCK_LENGTH < aioseo()->helpers->stringLength( $text ) ) {
+				continue;
+			}
+
 			$type  = 'heading' === ( $item['type'] ?? '' ) ? 'heading' : 'paragraph';
 			$level = (int) ( $item['level'] ?? 0 );
 
@@ -1467,7 +1596,7 @@ class Ai {
 				'id'    => $id,
 				'type'  => $type,
 				'level' => 'heading' === $type ? min( 4, max( 2, $level ) ) : 0,
-				'text'  => mb_substr( $text, 0, 10000 )
+				'text'  => $text
 			];
 		}
 
@@ -1521,5 +1650,24 @@ class Ai {
 		}
 
 		return $results;
+	}
+
+	/**
+	 * Returns the refusal for AI generation routes while AI is disabled, or null when it's enabled.
+	 *
+	 * @since 5.0.6
+	 *
+	 * @return \WP_REST_Response|null The refusal, or null.
+	 */
+	public static function getAiDisabledResponse() {
+		if ( ! aioseo()->ai->isDisabled() ) {
+			return null;
+		}
+
+		return new \WP_REST_Response( [
+			'success' => false,
+			'code'    => 'ai_disabled',
+			'message' => 'AI features are disabled.'
+		], 403 );
 	}
 }

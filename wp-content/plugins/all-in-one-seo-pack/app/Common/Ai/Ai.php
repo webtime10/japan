@@ -16,6 +16,16 @@ use AIOSEO\Plugin\Common\Models;
  */
 class Ai {
 	/**
+	 * The maximum number of characters of post content we send to the AI Generator service.
+	 * NOTE: Keep in step with the AI Assistant block's client-side cap.
+	 *
+	 * @since 5.0.4
+	 *
+	 * @var int
+	 */
+	const MAX_POST_CONTENT_LENGTH = 10000;
+
+	/**
 	 * The assistant class.
 	 *
 	 * @since 4.9.1
@@ -377,11 +387,11 @@ class Ai {
 		$result = $this->callAiService( 'meta/title/', [
 			'postContent'  => $postContent,
 			'focusKeyword' => $focusKeyword,
-			'tone'         => $options['tone'],
-			'audience'     => $options['audience'],
+			'tone'         => $options['tone'] ?? '',
+			'audience'     => $options['audience'] ?? '',
 			'rephrase'     => $rephrase,
 			'titles'       => $titles
-		], 'titles' );
+		], 'titles', [ 'feature' => $rephrase ? 'rephrase' : 'titles' ] );
 
 		if ( ! $result['success'] ) {
 			return $result;
@@ -423,11 +433,11 @@ class Ai {
 		$result = $this->callAiService( 'meta/description/', [
 			'postContent'  => $postContent,
 			'focusKeyword' => $focusKeyword,
-			'tone'         => $options['tone'],
-			'audience'     => $options['audience'],
+			'tone'         => $options['tone'] ?? '',
+			'audience'     => $options['audience'] ?? '',
 			'rephrase'     => $rephrase,
 			'descriptions' => $descriptions
-		], 'descriptions' );
+		], 'descriptions', [ 'feature' => $rephrase ? 'rephrase' : 'descriptions' ] );
 
 		if ( ! $result['success'] ) {
 			return $result;
@@ -446,13 +456,16 @@ class Ai {
 	/**
 	 * Generates ALT text for an image using the AI service.
 	 *
-	 * @since 4.9.6
+	 * @since   4.9.6
+	 * @version 5.0.3 Checks cached credits before encoding the image.
+	 * @version 5.0.6 Sends the site locale to the AI service.
 	 *
 	 * @param  array $data The data array containing attachmentId.
 	 * @return array       The result array.
 	 */
 	public function generateImageAlt( $data ) {
 		$attachmentId = (int) ( $data['attachmentId'] ?? 0 );
+		$feature      = 'imageAltText';
 
 		if ( ! aioseo()->helpers->attachmentIs( 'image', $attachmentId ) ) {
 			return [
@@ -460,6 +473,11 @@ class Ai {
 				'code'    => 'not_an_image',
 				'message' => "The attachment is not an image. (Attachment #$attachmentId)"
 			];
+		}
+
+		// Bail before the costly base64 encoding when the cached balance already rules the call out.
+		if ( ! $this->hasCreditsForFeature( $feature ) ) {
+			return $this->getInsufficientCreditsError();
 		}
 
 		$image = aioseo()->helpers->getBase64FromAttachment( $attachmentId );
@@ -472,8 +490,9 @@ class Ai {
 		}
 
 		$result = $this->callAiService( 'image/alt-text/', [
-			'image' => $image
-		], 'altTexts' );
+			'image'  => $image,
+			'locale' => get_locale()
+		], 'altTexts', [ 'feature' => $feature ] );
 
 		if ( ! $result['success'] ) {
 			return $result;
@@ -496,7 +515,8 @@ class Ai {
 		$postId = ! empty( $body['postId'] ) ? (int) $body['postId'] : 0;
 		$result = $this->callAiService( 'schema/', $body, 'schemas', [
 			'timeout'  => 90,
-			'sanitize' => false
+			'sanitize' => false,
+			'feature'  => 'schemas'
 		] );
 
 		if ( ! $result['success'] ) {
@@ -543,20 +563,159 @@ class Ai {
 	}
 
 	/**
+	 * Truncates post content to the maximum length we send to the AI Generator service.
+	 *
+	 * @since 5.0.4
+	 *
+	 * @param  string $postContent The post content.
+	 * @return string              The post content, at most self::MAX_POST_CONTENT_LENGTH characters.
+	 */
+	public function truncatePostContent( $postContent ) {
+		if ( ! is_string( $postContent ) ) {
+			return '';
+		}
+
+		// Fast path: a UTF-8 string never has fewer bytes than characters.
+		if ( self::MAX_POST_CONTENT_LENGTH >= strlen( $postContent ) ) {
+			return $postContent;
+		}
+
+		// Over the cap, markup would spend characters the text needs, so shed it before cutting:
+		// block delimiters and other comments first, then the tags themselves.
+		if ( self::MAX_POST_CONTENT_LENGTH < aioseo()->helpers->stringLength( $postContent ) ) {
+			$postContent = preg_replace( '/<!--.*?-->/s', '', $postContent ) ?? $postContent;
+		}
+
+		if ( self::MAX_POST_CONTENT_LENGTH < aioseo()->helpers->stringLength( $postContent ) ) {
+			$stripped = $this->stripMarkup( $postContent );
+
+			// Content that is all markup (or broken markup) is still better sent cut than empty.
+			if ( '' !== trim( $stripped ) ) {
+				$postContent = $stripped;
+			}
+		}
+
+		$truncated = aioseo()->helpers->substring( $postContent, 0, self::MAX_POST_CONTENT_LENGTH );
+
+		// Over the cap in bytes but not in characters (multibyte scripts): nothing was cut, so
+		// don't rewind. This also keeps the function idempotent.
+		if ( $truncated === $postContent ) {
+			return $postContent;
+		}
+
+		// Rewind past the half word the cap cut, unless that would drop most of the payload (one
+		// unbroken token such as a data URI). A literal class, not `\s`, on a byte string.
+		if (
+			preg_match( '/^(.*)[ \t\r\n][^ \t\r\n]*$/s', $truncated, $matches ) &&
+			strlen( $matches[1] ) > ( strlen( $truncated ) / 2 )
+		) {
+			$truncated = $matches[1];
+		}
+
+		// Without mbstring, `substring()` cuts bytes and can split a character, and an invalid
+		// tail makes `wp_json_encode()` fail for the whole body. Drop at most three bytes (a UTF-8
+		// character is at most four); content still invalid after that arrived invalid.
+		for ( $i = 0; 3 > $i && '' !== $truncated && 1 !== preg_match( '//u', $truncated ); $i++ ) {
+			$truncated = substr( $truncated, 0, -1 );
+		}
+
+		return $truncated;
+	}
+
+	/**
+	 * Strips HTML from post content while keeping block-level elements on separate lines.
+	 *
+	 * @since 5.0.4
+	 *
+	 * @param  string $postContent The post content.
+	 * @return string              The plain-text post content.
+	 */
+	private function stripMarkup( $postContent ) {
+		// `strip_tags()` discards everything after an unclosed comment opener.
+		$postContent = str_replace( '<!--', '', $postContent );
+
+		// Without the line break, `<p>One</p><p>Two</p>` would reach the service as "OneTwo". Opening
+		// tags break too, so `<li>One<ul><li>Two` doesn't run together either.
+		$blockTags = 'address|article|aside|blockquote|caption|dd|details|dialog|div|dl|dt|fieldset|figcaption|figure|footer|form|' .
+			'h[1-6]|header|hgroup|hr|label|legend|li|main|nav|ol|p|pre|section|summary|table|tbody|td|tfoot|th|thead|tr|ul';
+
+		$postContent = preg_replace( '#</?(?:' . $blockTags . ')(?:[\s/][^>]*)?>#i', "\n$0\n", $postContent ) ?? $postContent;
+		$postContent = preg_replace( '#<br\s*/?>#i', "$0\n", $postContent ) ?? $postContent;
+		$postContent = wp_strip_all_tags( $postContent );
+		$postContent = preg_replace( '/[ \t]+/', ' ', $postContent ) ?? $postContent;
+
+		return preg_replace( '/[ \t\r]*\n(?:[ \t\r]*\n)+[ \t\r]*/', "\n\n", $postContent ) ?? $postContent;
+	}
+
+	/**
+	 * Checks the locally cached credit balance against the cached cost of the given feature.
+	 *
+	 * NOTE: Fails open when the cost or balance was never synced; the service remains the source of truth.
+	 *
+	 * @since 5.0.3
+	 *
+	 * @param  string $feature The feature key as stored in the costPerFeature internal option.
+	 * @return bool            Whether the cached balance covers the feature's cost.
+	 */
+	public function hasCreditsForFeature( $feature ) {
+		$costPerFeature = aioseo()->internalOptions->internal->ai->costPerFeature;
+		$cost           = isset( $costPerFeature[ $feature ] ) && is_numeric( $costPerFeature[ $feature ] )
+			? (int) $costPerFeature[ $feature ]
+			: 0;
+
+		$total     = (int) aioseo()->internalOptions->internal->ai->credits->total;
+		$remaining = (int) aioseo()->internalOptions->internal->ai->credits->remaining;
+
+		// A zero credit total means the credits were never synced.
+		if ( $cost <= 0 || $total <= 0 ) {
+			return true;
+		}
+
+		return $remaining >= $cost;
+	}
+
+	/**
+	 * Returns the failure result for a request blocked by an insufficient credit balance.
+	 *
+	 * @since 5.0.3
+	 *
+	 * @return array The failure result array.
+	 */
+	private function getInsufficientCreditsError() {
+		return [
+			'success' => false,
+			'code'    => 'insufficient_credits',
+			'message' => 'Not enough credits'
+		];
+	}
+
+	/**
 	 * Calls the AI Generator service, handles errors, credits and sanitization.
 	 *
 	 * @since   4.9.6
 	 * @version 4.9.6 Added $options parameter.
+	 * @version 5.0.3 Added 'feature' option; checks cached credits before calling the service.
 	 *
 	 * @param  string $endpoint  The endpoint path relative to the AI Generator API URL.
 	 * @param  array  $body      The request body.
 	 * @param  string $resultKey The key that holds the generated results in the response (e.g. 'titles', 'descriptions', 'altTexts').
-	 * @param  array  $options   Optional. 'timeout' (int, default 60) and 'sanitize' (bool, default true).
-	 * @return array             Success: [ 'success' => true, $resultKey => [...] ]. Failure: [ 'success' => false, 'message' => '...' ].
+	 * @param  array  $options   Optional. 'timeout' (int, default 60), 'sanitize' (bool, default true) and 'feature' (string, costPerFeature key for the credit check).
+	 * @return array             Success: [ 'success' => true, $resultKey => [...] ]. Failure: [ 'success' => false, 'message' => '...' ], plus 'code' when credits run out.
 	 */
 	protected function callAiService( $endpoint, $body, $resultKey, $options = [] ) {
 		$timeout  = ! empty( $options['timeout'] ) ? (int) $options['timeout'] : 60;
 		$sanitize = ! isset( $options['sanitize'] ) || $options['sanitize'];
+		$feature  = ! empty( $options['feature'] ) ? (string) $options['feature'] : '';
+
+		if ( $feature && ! $this->hasCreditsForFeature( $feature ) ) {
+			return $this->getInsufficientCreditsError();
+		}
+
+		// Bounded here rather than at each caller because `generateSchemas()` forwards the REST
+		// body verbatim — a cap applied to a caller's own local copy would never reach it.
+		if ( ! empty( $body['postContent'] ) ) {
+			$body['postContent'] = $this->truncatePostContent( $body['postContent'] );
+		}
 
 		$response = aioseo()->helpers->wpRemotePost( $this->getAiGeneratorApiUrl() . $endpoint, [
 			'timeout' => $timeout,
@@ -582,6 +741,7 @@ class Ai {
 
 			return [
 				'success' => false,
+				'code'    => 'insufficient_credits',
 				'message' => implode( ' | ', $errorDetails )
 			];
 		}
@@ -727,7 +887,8 @@ class Ai {
 	 */
 	private function setOptions() {
 		$this->options = [
-			'minContentLength' => 200
+			'minContentLength'       => 200,
+			'maxOptimizeBlockLength' => \AIOSEO\Plugin\Common\Api\Ai::MAX_OPTIMIZE_BLOCK_LENGTH
 		];
 	}
 }

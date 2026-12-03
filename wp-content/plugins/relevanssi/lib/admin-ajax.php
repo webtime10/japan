@@ -191,10 +191,7 @@ function relevanssi_admin_search() {
 	}
 
 	$args = array();
-	if ( isset( $_POST['args'] ) ) {
-		parse_str( $_POST['args'], $args );
-		$args = wp_slash( $args );
-	}
+
 	if ( isset( $_POST['posts_per_page'] ) ) {
 		$posts_per_page = intval( $_POST['posts_per_page'] );
 		if ( $posts_per_page > 0 ) {
@@ -213,6 +210,39 @@ function relevanssi_admin_search() {
 	}
 	if ( isset( $_POST['s'] ) ) {
 		$args['s'] = $_POST['s'];
+	}
+
+	if ( isset( $_POST['args'] ) ) {
+		$parsed_args = array();
+		parse_str( $_POST['args'], $parsed_args );
+		$parsed_args = wp_slash( $parsed_args );
+
+		$args_allowlist = relevanssi_query_arg_allowlist();
+		if ( ! current_user_can( 'edit_others_posts' ) ) {
+			/**
+			 * By default, only users with 'edit_others_posts' capabilities can
+			 * use meta queries in the Relevanssi admin search. This is because
+			 * meta queries can be used to perform a blind oracle attack to
+			 * read secrets from custom fields.
+			 *
+			 * @param bool $allow If true, meta queries are allowed.
+			 */
+			if ( ! apply_filters( 'relevanssi_allow_meta_queries_in_admin_search', false ) ) {
+				unset( $parsed_args['meta_query'] );
+				unset( $parsed_args['meta_key'] );
+				unset( $parsed_args['meta_value'] );
+				unset( $parsed_args['meta_value_num'] );
+				unset( $parsed_args['meta_compare'] );
+				unset( $parsed_args['customfield_key'] );
+				unset( $parsed_args['customfield_value'] );
+			}
+		}
+
+		foreach ( $args_allowlist as $arg ) {
+			if ( isset( $parsed_args[ $arg ] ) ) {
+				$args[ $arg ] = $parsed_args[ $arg ];
+			}
+		}
 	}
 
 	$query = new WP_Query();
@@ -421,8 +451,8 @@ function relevanssi_admin_search_format_posts( $posts, $total, $offset, $query )
 
 	$start = $offset + 1;
 	$end   = $offset + count( $posts );
-	// Translators: %1$d is the total number of posts found, %2$d is the current search result count, %3$d is the offset.
-	$result .= '<p class="description" style="margin: 0; font-size: 14px;">' . sprintf( __( 'Found a total of %1$d posts, showing posts %2$d–%3$s.', 'relevanssi' ), $total, $start, '<span id="offset" style="font-weight: 600; color: #1d2327;">' . $end . '</span>' ) . '</p>';
+	// Translators: %1$s is the total number of posts found, %2$d is the first displayed result number, %3$s is the last displayed result number in a span.
+	$result .= '<p class="description" style="margin: 0; font-size: 14px;">' . sprintf( __( 'Found a total of %1$s posts, showing posts %2$d–%3$s.', 'relevanssi' ), '<strong>' . (int) $total . '</strong>', $start, '<span id="offset">' . $end . '</span>' ) . '</p>';
 	$result .= '</div>';
 
 	if ( $offset > 0 || count( $posts ) + $offset < $total ) {
@@ -652,11 +682,11 @@ function relevanssi_admin_search_debugging_info( $query ) {
 function relevanssi_update_counts() {
 	global $wpdb, $relevanssi_variables;
 
-	if ( ! defined( 'DOING_CRON' ) && ! current_user_can( 'manage_options' ) ) {
+	if ( ! defined( 'DOING_CRON' ) && ! current_user_can( 'manage_options' ) && ! defined( 'WP_CLI' ) ) {
 		die();
 	}
 
-	! defined( 'DOING_CRON' ) && check_admin_referer( 'relevanssi_update_counts', '_wpnonce' );
+	! defined( 'DOING_CRON' ) && ! defined( 'WP_CLI' ) && check_admin_referer( 'relevanssi_update_counts', '_wpnonce' );
 	relevanssi_update_doc_count();
 
 	$terms_count = $wpdb->get_var( 'SELECT COUNT(*) FROM ' . $relevanssi_variables['relevanssi_table'] );  // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared

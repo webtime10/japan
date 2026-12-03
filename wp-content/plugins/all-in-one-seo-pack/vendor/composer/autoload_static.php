@@ -4,34 +4,34 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit5e26f04c903712eb2470ac0adb12ccc1
+class ComposerStaticInitcbb883331a0e0a657ab67cb8eacd985b
 {
     public static $prefixLengthsPsr4 = array (
-        'L' => 
+        'L' =>
         array (
             'League\\HTMLToMarkdown\\' => 22,
         ),
-        'A' => 
+        'A' =>
         array (
             'AIOSEO\\Plugin\\' => 14,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'League\\HTMLToMarkdown\\' => 
+        'League\\HTMLToMarkdown\\' =>
         array (
             0 => __DIR__ . '/..' . '/league/html-to-markdown/src',
         ),
-        'AIOSEO\\Plugin\\' => 
+        'AIOSEO\\Plugin\\' =>
         array (
             0 => __DIR__ . '/../..' . '/app',
         ),
     );
 
     public static $prefixesPsr0 = array (
-        'P' => 
+        'P' =>
         array (
-            'PHPInsight' => 
+            'PHPInsight' =>
             array (
                 0 => __DIR__ . '/..' . '/jwhennessey/phpinsight/lib',
             ),
@@ -143,7 +143,10 @@ class ComposerStaticInit5e26f04c903712eb2470ac0adb12ccc1
         'AIOSEO\\Plugin\\Common\\Main\\Head' => __DIR__ . '/../..' . '/app/Common/Main/Head.php',
         'AIOSEO\\Plugin\\Common\\Main\\Main' => __DIR__ . '/../..' . '/app/Common/Main/Main.php',
         'AIOSEO\\Plugin\\Common\\Main\\Media' => __DIR__ . '/../..' . '/app/Common/Main/Media.php',
+        'AIOSEO\\Plugin\\Common\\Main\\Migrations\\Definitions\\ClearDuplicateCanonicalUrls' => __DIR__ . '/../..' . '/app/Common/Main/Migrations/Definitions/ClearDuplicateCanonicalUrls.php',
         'AIOSEO\\Plugin\\Common\\Main\\Migrations\\Definitions\\DropLegacyCacheIndexes' => __DIR__ . '/../..' . '/app/Common/Main/Migrations/Definitions/DropLegacyCacheIndexes.php',
+        'AIOSEO\\Plugin\\Common\\Main\\Migrations\\Definitions\\DropLegacyOgImageDimensionColumns' => __DIR__ . '/../..' . '/app/Common/Main/Migrations/Definitions/DropLegacyOgImageDimensionColumns.php',
+        'AIOSEO\\Plugin\\Common\\Main\\Migrations\\Definitions\\ReopenDefaultTaglineCheck' => __DIR__ . '/../..' . '/app/Common/Main/Migrations/Definitions/ReopenDefaultTaglineCheck.php',
         'AIOSEO\\Plugin\\Common\\Main\\Migrations\\Definitions\\UnscheduleAiCreditFetch' => __DIR__ . '/../..' . '/app/Common/Main/Migrations/Definitions/UnscheduleAiCreditFetch.php',
         'AIOSEO\\Plugin\\Common\\Main\\Migrations\\Migration' => __DIR__ . '/../..' . '/app/Common/Main/Migrations/Migration.php',
         'AIOSEO\\Plugin\\Common\\Main\\Migrations\\MigrationLog' => __DIR__ . '/../..' . '/app/Common/Main/Migrations/MigrationLog.php',
@@ -200,7 +203,6 @@ class ComposerStaticInit5e26f04c903712eb2470ac0adb12ccc1
         'AIOSEO\\Plugin\\Common\\RestApi\\Controllers\\Term' => __DIR__ . '/../..' . '/app/Common/RestApi/Controllers/Term.php',
         'AIOSEO\\Plugin\\Common\\RestApi\\RestApi' => __DIR__ . '/../..' . '/app/Common/RestApi/RestApi.php',
         'AIOSEO\\Plugin\\Common\\Rss' => __DIR__ . '/../..' . '/app/Common/Rss.php',
-        'AIOSEO\\Plugin\\Common\\Schema\\Breadcrumb' => __DIR__ . '/../..' . '/app/Common/Schema/Breadcrumb.php',
         'AIOSEO\\Plugin\\Common\\Schema\\Context' => __DIR__ . '/../..' . '/app/Common/Schema/Context.php',
         'AIOSEO\\Plugin\\Common\\Schema\\Graphs\\AmpStory' => __DIR__ . '/../..' . '/app/Common/Schema/Graphs/AmpStory.php',
         'AIOSEO\\Plugin\\Common\\Schema\\Graphs\\Article\\Article' => __DIR__ . '/../..' . '/app/Common/Schema/Graphs/Article/Article.php',
@@ -250,7 +252,6 @@ class ComposerStaticInit5e26f04c903712eb2470ac0adb12ccc1
         'AIOSEO\\Plugin\\Common\\Services\\RobotsService' => __DIR__ . '/../..' . '/app/Common/Services/RobotsService.php',
         'AIOSEO\\Plugin\\Common\\Services\\SettingsService' => __DIR__ . '/../..' . '/app/Common/Services/SettingsService.php',
         'AIOSEO\\Plugin\\Common\\Sitemap\\Content' => __DIR__ . '/../..' . '/app/Common/Sitemap/Content.php',
-        'AIOSEO\\Plugin\\Common\\Sitemap\\File' => __DIR__ . '/../..' . '/app/Common/Sitemap/File.php',
         'AIOSEO\\Plugin\\Common\\Sitemap\\Helpers' => __DIR__ . '/../..' . '/app/Common/Sitemap/Helpers.php',
         'AIOSEO\\Plugin\\Common\\Sitemap\\Html\\Block' => __DIR__ . '/../..' . '/app/Common/Sitemap/Html/Block.php',
         'AIOSEO\\Plugin\\Common\\Sitemap\\Html\\CompactArchive' => __DIR__ . '/../..' . '/app/Common/Sitemap/Html/CompactArchive.php',
@@ -378,6 +379,7 @@ class ComposerStaticInit5e26f04c903712eb2470ac0adb12ccc1
         'AIOSEO\\Plugin\\Lite\\Traits\\Options' => __DIR__ . '/../..' . '/app/Lite/Traits/Options.php',
         'AIOSEO\\Plugin\\Lite\\Utils\\Helpers' => __DIR__ . '/../..' . '/app/Lite/Utils/Helpers.php',
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
+        'League\\HTMLToMarkdown\\Backticks' => __DIR__ . '/..' . '/league/html-to-markdown/src/Backticks.php',
         'League\\HTMLToMarkdown\\Coerce' => __DIR__ . '/..' . '/league/html-to-markdown/src/Coerce.php',
         'League\\HTMLToMarkdown\\Configuration' => __DIR__ . '/..' . '/league/html-to-markdown/src/Configuration.php',
         'League\\HTMLToMarkdown\\ConfigurationAwareInterface' => __DIR__ . '/..' . '/league/html-to-markdown/src/ConfigurationAwareInterface.php',
@@ -404,7 +406,12 @@ class ComposerStaticInit5e26f04c903712eb2470ac0adb12ccc1
         'League\\HTMLToMarkdown\\Environment' => __DIR__ . '/..' . '/league/html-to-markdown/src/Environment.php',
         'League\\HTMLToMarkdown\\HtmlConverter' => __DIR__ . '/..' . '/league/html-to-markdown/src/HtmlConverter.php',
         'League\\HTMLToMarkdown\\HtmlConverterInterface' => __DIR__ . '/..' . '/league/html-to-markdown/src/HtmlConverterInterface.php',
+        'League\\HTMLToMarkdown\\LinkSyntax' => __DIR__ . '/..' . '/league/html-to-markdown/src/LinkSyntax.php',
+        'League\\HTMLToMarkdown\\NoBreakSpaces' => __DIR__ . '/..' . '/league/html-to-markdown/src/NoBreakSpaces.php',
         'League\\HTMLToMarkdown\\PreConverterInterface' => __DIR__ . '/..' . '/league/html-to-markdown/src/PreConverterInterface.php',
+        'League\\HTMLToMarkdown\\PrecedingMarkdown' => __DIR__ . '/..' . '/league/html-to-markdown/src/PrecedingMarkdown.php',
+        'League\\HTMLToMarkdown\\RawHtml' => __DIR__ . '/..' . '/league/html-to-markdown/src/RawHtml.php',
+        'League\\HTMLToMarkdown\\SiblingPositionCache' => __DIR__ . '/..' . '/league/html-to-markdown/src/SiblingPositionCache.php',
         'PHPInsight\\Autoloader' => __DIR__ . '/..' . '/jwhennessey/phpinsight/lib/PHPInsight/Autoloader.php',
         'PHPInsight\\Sentiment' => __DIR__ . '/..' . '/jwhennessey/phpinsight/lib/PHPInsight/Sentiment.php',
     );
@@ -412,10 +419,10 @@ class ComposerStaticInit5e26f04c903712eb2470ac0adb12ccc1
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit5e26f04c903712eb2470ac0adb12ccc1::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit5e26f04c903712eb2470ac0adb12ccc1::$prefixDirsPsr4;
-            $loader->prefixesPsr0 = ComposerStaticInit5e26f04c903712eb2470ac0adb12ccc1::$prefixesPsr0;
-            $loader->classMap = ComposerStaticInit5e26f04c903712eb2470ac0adb12ccc1::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitcbb883331a0e0a657ab67cb8eacd985b::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitcbb883331a0e0a657ab67cb8eacd985b::$prefixDirsPsr4;
+            $loader->prefixesPsr0 = ComposerStaticInitcbb883331a0e0a657ab67cb8eacd985b::$prefixesPsr0;
+            $loader->classMap = ComposerStaticInitcbb883331a0e0a657ab67cb8eacd985b::$classMap;
 
         }, null, ClassLoader::class);
     }

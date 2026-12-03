@@ -137,7 +137,7 @@ trait Vue {
 				'new'         => isset( $screen->action ) && 'add' === $screen->action
 			],
 			'internalOptions'    => aioseo()->internalOptions->all(),
-			'options'            => aioseo()->options->all(),
+			'options'            => aioseo()->options->removeNotAllowedSensitiveData( aioseo()->options->all() ),
 			'sensitiveOptions'   => array_merge(
 				aioseo()->sensitiveOptions->allHas(),
 				! empty( aioseo()->networkSensitiveOptions ) ? aioseo()->networkSensitiveOptions->allHas() : []
@@ -289,6 +289,14 @@ trait Vue {
 				'sitemaps' => []
 			],
 			'integration'        => $this->args['integration'],
+			// Divi's BUILDER version, which is not the theme version. The Divi Builder plugin runs
+			// the builder under any theme, so `theme.templateVersion` reports that theme instead --
+			// a third-party theme at 5.x would read as Divi 5 while a Divi 4 builder is running.
+			// This constant is defined by the theme AND the plugin, so it is the only signal that
+			// says which builder is actually present.
+			'diviBuilderVersion' => defined( 'ET_BUILDER_PRODUCT_VERSION' ) ? ET_BUILDER_PRODUCT_VERSION : null,
+			// Extra bundles the Divi builder, so ET_BUILDER_PRODUCT_VERSION alone can't tell them apart.
+			'isExtraTheme'       => defined( 'EXTRA_LAYOUT_POST_TYPE' ),
 			'theme'              => [
 				'features'        => aioseo()->helpers->getThemeFeatures(),
 				'version'         => $themeVersion, // The active skin/child version
@@ -324,23 +332,44 @@ trait Vue {
 			'canManage'      => aioseo()->access->canManage()
 		];
 
-		$dictionary                 = new Dictionary();
-		$safeWords                  = new SafeWords();
+		$dictionary          = new Dictionary();
+		$spellCheckerEnabled = (bool) aioseo()->options->advanced->spellChecker;
 		// TruSEO analyzes the post content, which is in the site language — not the
 		// editor's per-user admin locale. Resolve from get_locale() so the "Default"
 		// option matches the content and the backend pre-download in Activate/Updates.
-		$userLocaleResolved         = $dictionary->resolveUserLocale( get_locale() );
+		$userLocaleResolved = $dictionary->resolveUserLocale( get_locale() );
+
+		// The dictionary directory lives under uploads, which on offloaded sites is a
+		// remote stream wrapper where every lookup is a network round trip. Nothing
+		// below reads it unless the feature is on, and even then only for the site's
+		// own dictionary — every other locale resolves from the persisted install
+		// state. Ask before getSupportedLanguages()/getInstalledLocales() below so a
+		// probe that lands is reflected in the same payload.
+		$userLocaleNeedsDownload = false;
+		$safeWordsUrl            = '';
+		$safeWordsMetaUrl        = '';
+		if ( $spellCheckerEnabled ) {
+			if ( $userLocaleResolved['hasSpellChecker'] ) {
+				$userLocaleNeedsDownload = $dictionary->needsDownload( $userLocaleResolved['locale'] );
+			}
+
+			$safeWords        = new SafeWords();
+			$safeWordsUrl     = $safeWords->exists() ? $safeWords->getSafeWordsUrl() : '';
+			$safeWordsMetaUrl = $safeWords->matchCaseExists() ? $safeWords->getMatchCaseUrl() : '';
+		}
+
 		$this->data['spellChecker'] = [
-			'enabled'                 => (bool) aioseo()->options->advanced->spellChecker,
+			'enabled'                 => $spellCheckerEnabled,
 			'dictionaryBaseUrl'       => $dictionary->getDictionaryBaseUrl(),
-			'safeWordsUrl'            => $safeWords->exists() ? $safeWords->getSafeWordsUrl() : '',
-			'safeWordsMetaUrl'        => $safeWords->matchCaseExists() ? $safeWords->getMatchCaseUrl() : '',
+			'safeWordsUrl'            => $safeWordsUrl,
+			'safeWordsMetaUrl'        => $safeWordsMetaUrl,
 			'settingsUrl'             => admin_url( $settingsPagePath ) . '#/advanced',
 			'userLocale'              => $userLocaleResolved['locale'],
+			'siteLocale'              => get_locale(),
 			'userLanguageLabel'       => $userLocaleResolved['nativeLabel'] ?: $userLocaleResolved['label'],
 			'userLocaleSupported'     => $userLocaleResolved['supported'],
 			'userLocaleHasSpellCheck' => $userLocaleResolved['hasSpellChecker'],
-			'userLocaleNeedsDownload' => $userLocaleResolved['needsDownload'],
+			'userLocaleNeedsDownload' => $userLocaleNeedsDownload,
 			'supportedLanguages'      => $dictionary->getSupportedLanguages(),
 			'installedLocales'        => $dictionary->getInstalledLocales()
 		];
@@ -437,7 +466,8 @@ trait Vue {
 			'truseo'                         => Models\Post::getTruseoDefaults( $post->truseo ?? null ),
 			'focus_keyword'                  => $keywordColumns['focus_keyword'],
 			'additional_keywords'            => $keywordColumns['additional_keywords'],
-			'truseo_locale'                  => $post->truseo_locale,
+			// A translation without a picked locale is analyzed in its own language, not the site's.
+			'truseo_locale'                  => ! empty( $post->truseo_locale ) ? $post->truseo_locale : ( aioseo()->helpers->getTruSeoObjectLocale( $wpPost ) ?: null ),
 			'wooProduct'                     => aioseo()->helpers->getWooCommerceProductData( $postId ),
 			'loading'                        => [
 				'focus'      => false,
@@ -580,14 +610,6 @@ trait Vue {
 		}
 
 		$this->data['data']['sitemapUrls'] = aioseo()->sitemap->helpers->getSitemapUrls();
-
-		try {
-			if ( as_next_scheduled_action( 'aioseo_static_sitemap_regeneration' ) ) {
-				$this->data['scheduledActions']['sitemap'][] = 'staticSitemapRegeneration';
-			}
-		} catch ( \Exception $e ) {
-			// Do nothing.
-		}
 	}
 
 	/**
@@ -680,7 +702,9 @@ trait Vue {
 	/**
 	 * Set Vue AI bulk generate data.
 	 *
-	 * @since 4.9.6
+	 * @since   4.9.6
+	 * @version 5.0.3 Added the returnUrl key.
+	 * @version 5.0.6 Ignores the ids without a valid nonce; drops ids the user can't edit.
 	 *
 	 * @return void
 	 */
@@ -691,13 +715,33 @@ trait Vue {
 
 		// phpcs:disable HM.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Recommended
 		$ids = [];
-		if ( ! empty( $_GET['ids'] ) ) {
+		if (
+			! empty( $_GET['ids'] ) &&
+			is_string( $_GET['ids'] ) &&
+			! empty( $_GET['_wpnonce'] ) &&
+			is_string( $_GET['_wpnonce'] ) &&
+			wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), \AIOSEO\Plugin\Common\Ai\BulkActions::NONCE_ACTION )
+		) {
 			$ids = array_map( 'intval', explode( ',', sanitize_text_field( wp_unslash( $_GET['ids'] ) ) ) );
+			$ids = array_values( array_filter( $ids, function ( $id ) {
+				return 0 < $id && current_user_can( 'edit_post', $id );
+			} ) );
 		}
 
 		$type = 'title';
 		if ( ! empty( $_GET['type'] ) && in_array( $_GET['type'], [ 'title', 'description', 'alt' ], true ) ) {
 			$type = sanitize_text_field( wp_unslash( $_GET['type'] ) );
+		}
+
+		$returnUrl = '';
+		if ( ! empty( $_GET['return'] ) && is_string( $_GET['return'] ) ) {
+			$requested = wp_unslash( $_GET['return'] ); // phpcs:ignore HM.Security.ValidatedSanitizedInput.InputNotSanitized
+
+			// Reject rather than repair: the value is interpolated into an HTML attribute without
+			// escaping, so anything that does not survive both sanitizers byte for byte is dropped.
+			if ( aioseo()->helpers->isUrl( $requested ) && wp_validate_redirect( $requested, '' ) === $requested ) {
+				$returnUrl = $requested;
+			}
 		}
 		// phpcs:enable HM.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Recommended
 
@@ -737,10 +781,11 @@ trait Vue {
 		}
 
 		$this->data['aiBulkGenerate'] = [
-			'ids'      => $ids,
-			'type'     => $type,
-			'postType' => $postType,
-			'posts'    => $posts
+			'ids'       => $ids,
+			'type'      => $type,
+			'postType'  => $postType,
+			'posts'     => $posts,
+			'returnUrl' => $returnUrl
 		];
 	}
 
@@ -763,7 +808,7 @@ trait Vue {
 			$this->data['backups']                = array_reverse( aioseo()->backup->all() );
 			$this->data['importers']              = aioseo()->importExport->plugins();
 			$this->data['data']['robots']         = [
-				'defaultRules'      => $this->args['page'] ? aioseo()->robotsTxt->extractRules( aioseo()->robotsTxt->getDefaultRobotsTxtContent() ) : [],
+				'defaultRules'      => $this->args['page'] ? aioseo()->robotsTxt->extractRules( aioseo()->robotsTxt->getDefaultRobotsTxtContent(), false ) : [],
 				'hasPhysicalRobots' => aioseo()->robotsTxt->hasPhysicalRobotsTxt(),
 				'rewriteExists'     => aioseo()->robotsTxt->rewriteRulesExist(),
 				'sitemapUrls'       => array_merge( aioseo()->sitemap->helpers->getSitemapUrlsPrefixed(), aioseo()->sitemap->helpers->extractSitemapUrlsFromRobotsTxt() )
@@ -988,6 +1033,7 @@ trait Vue {
 	 *
 	 * @since   4.9.1
 	 * @version 4.9.8 Added the `mcp` sub-array with server-side status data for the AIOSEO MCP tab.
+	 * @version 5.0.3 `mcpAdapterActive` reports the adapter plugin's state; added `mcpServerRegistered`.
 	 *
 	 * @return void
 	 */
@@ -996,7 +1042,12 @@ trait Vue {
 			return;
 		}
 
-		$rateLimit = aioseo()->core->cache->get( 'ai_insights_rate_limit' );
+		$rateLimit        = aioseo()->core->cache->get( 'ai_insights_rate_limit' );
+		$mcpAdapterActive = '' !== \AIOSEO\Plugin\Common\Api\AiAgents::getActiveMcpAdapterFile();
+
+		// A plugin vendoring the adapter (WooCommerce's MCP feature) registers the server with no adapter plugin.
+		// Runs before wp_get_abilities(): the default server hooks its own abilities in from `rest_api_init`.
+		$mcpServerRegistered = ! $mcpAdapterActive && \AIOSEO\Plugin\Common\Api\AiAgents::isMcpServerRegistered();
 
 		$this->data['aiInsights'] = [
 			'rateLimit' => ! empty( $rateLimit ) ? $rateLimit : null,
@@ -1005,14 +1056,12 @@ trait Vue {
 				// Total across all plugins; 0 on WP 6.9+ means the Abilities API is being suppressed
 				// since Core always registers its own abilities.
 				'totalAbilities'        => function_exists( 'wp_get_abilities' ) ? count( wp_get_abilities() ) : 0,
-				'mcpAdapterActive'      => class_exists( '\\WP\\MCP\\Core\\McpAdapter' ),
+				'mcpAdapterActive'      => $mcpAdapterActive,
+				'mcpServerRegistered'   => $mcpServerRegistered,
 				'mcpAdapterInstalled'   => '' !== \AIOSEO\Plugin\Common\Api\AiAgents::getInstalledMcpAdapterFile(),
 				'hasAppPassword'        => $this->currentUserHasMcpAppPassword(),
-				// `supported` is core's HTTPS/local-env gate (replicated inline — the core helper
-				// is WP 5.9+); `available` also accounts for a security plugin or filter/constant
-				// disabling the feature. Each false-by-cause drives distinct guidance in the UI.
-				'appPasswordsSupported' => is_ssl() || 'local' === wp_get_environment_type(),
-				'appPasswordsAvailable' => $this->applicationPasswordsAvailable(),
+				// Each cause drives distinct guidance in the UI, so the whole status is passed through.
+				'appPasswords'          => aioseo()->helpers->applicationPasswordsStatus(),
 				'abilities'             => $this->getRegisteredMcpAbilities()
 			]
 		];
@@ -1055,30 +1104,6 @@ trait Vue {
 		}
 
 		return $abilities;
-	}
-
-	/**
-	 * Checks whether Application Passwords can be generated for the current user.
-	 *
-	 * Returns false when the feature is disabled — by the HTTPS/local-env gate, a security
-	 * plugin, or the `wp_is_application_passwords_available[_for_user]` filter/constant.
-	 * The per-user core function internally calls the global one, so this covers every cause.
-	 *
-	 * @since 4.9.10
-	 *
-	 * @return bool
-	 */
-	private function applicationPasswordsAvailable() {
-		if ( ! function_exists( 'wp_is_application_passwords_available' ) ) {
-			return false;
-		}
-
-		$userId = get_current_user_id();
-		if ( $userId && function_exists( 'wp_is_application_passwords_available_for_user' ) ) {
-			return wp_is_application_passwords_available_for_user( $userId );
-		}
-
-		return wp_is_application_passwords_available();
 	}
 
 	/**

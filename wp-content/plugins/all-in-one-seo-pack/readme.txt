@@ -1,10 +1,10 @@
 === All in One SEO – AI SEO Plugin to Boost SEO Rankings & Traffic (Schema, Local SEO, Sitemap & SEO Insights) ===
 Contributors: aioseo, smub, benjaminprojas
 Tags: SEO, AI, schema, XML Sitemap, redirect
-Tested up to: 7.1.2
+Tested up to: 7.2
 Requires at least: 5.7
 Requires PHP: 7.4
-Stable tag: 5.0.2
+Stable tag: 5.0.6.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.txt
 
@@ -192,89 +192,61 @@ AIOSEO&reg; is a registered trademark of Semper Plugins LLC. When writing about 
 
 == Changelog ==
 
-**New in Version 5.0.2**
+**New in Version 5.0.6.1**
 
-- Updated: The minimum required PHP version is now 7.4.
-- Updated: Reduced duplicate database queries on admin page loads.
-- Updated: The mobile tabs dropdown now has a visible border, so it no longer blends into white backgrounds.
-- Updated: The Taxonomy Name smart tag now shows a taxonomy-specific input placeholder.
-- Fixed: Rating values could appear as text instead of numbers when comparing SEO Revisions.
-- Fixed: An unchanged rating could lose precision when comparing SEO Revisions.
-- Fixed: The SEO Revisions comparison could appear blank for a post's first revision.
-- Fixed: A conflict with the AI Engine plugin that could cause the editor to reload repeatedly on pages using certain blocks.
-- Fixed: The Default 404 Redirect no longer redirects plugin, theme and core asset requests when set to an external URL, which could cause errors during plugin updates.
-- Fixed: The 404 log was missing requests for assets such as images, scripts and stylesheets.
-- Fixed: The canonical URL and og:url could point to an incorrect address on paginated static front pages.
-- Fixed: The next-page link on a paginated static front page could point to an invalid address.
-- Fixed: The llms.txt file now follows the llms.txt specification more closely.
-- Fixed: Special characters could appear as HTML codes in the llms.txt site title.
-- Fixed: Special characters could appear as HTML codes in the llms.txt site description when the LLMs.txt Description field was empty.
-- Fixed: Sitemap settings for content excluded from search results are now disabled, and explain why, instead of appearing active.
-- Fixed: Taxonomies and the HTML sitemap now honour the site-wide No Index setting.
-- Fixed: The llms.txt file now leaves out taxonomies set to No Index.
-- Fixed: An excluded parent term with no posts of its own wasn't actually excluded from the sitemap.
-- Fixed: Terms excluded under Sitemap Advanced Settings could still appear in the sitemap, along with the posts assigned to them.
-- Fixed: The HTML Sitemap could show no publish date for a term, and sitemap index dates could be wrong.
-- Fixed: RSS sitemap entries could be ordered incorrectly because dates were compared as text.
-- Fixed: Posts using the default priority could be ordered below lower-priority posts in the sitemap.
-- Fixed: Pages could be reported as not indexed in Search Statistics on sites using TranslatePress with a subdirectory on the default language.
-- Fixed: Search Statistics could keep an old page path after the address changed, such as following a parent page slug change or the removal of a static front page.
-- Fixed: Posts and terms could be missing from the Index Status report when they shared the same numeric ID.
-- Fixed: A PHP warning that could appear when AIOSEO Lite's files were removed while still marked active.
-- Fixed: TruSEO analysis in the Divi builder could include Theme Builder template content and the builder's own interface in the analysis.
-- Fixed: An error and broken term links that could occur when a category or tag had a deleted parent.
-- Fixed: Divi 5 front-end styling could be affected on some pages when AIOSEO generated meta descriptions automatically.
-- Fixed: An error that could occur when loading robots.txt on Multisite with AIOSEO Pro network-activated.
-- Fixed: Robots.txt rules set at the network level are now included in each site's robots.txt file.
-- Fixed: The robots.txt file and the Robots.txt Editor could stop working when a rule had been saved in an invalid format.
-- Fixed: The Robots.txt Editor could show blank rows for stored entries that aren't rules.
-- Fixed: A robots.txt rule added through the AI tools with an unusable user agent is now rejected instead of stored.
-- Fixed: The Regenerate TruSEO Score bulk action could clear focus and additional keyphrases.
-- Fixed: The Regenerate TruSEO Score bulk action was offered in list views where the score couldn't be recalculated, leaving it at 0.
-- Fixed: A subsite's Search Appearance settings could be reset when saving robots.txt settings from the Network Admin.
-- Fixed: Saving network robots.txt settings could change a site's robots.txt toggle or clear its stored rules.
-- Fixed: Network Tools requests could apply settings to the wrong site on Multisite.
-- Fixed: Exporting another site's content could save the current site's settings into that site's database on Multisite.
-- Fixed: Viewing another site in the Network Admin Robots.txt Editor could overwrite the current site's Search Appearance settings.
-- Fixed: Archived, spam and deleted subsites no longer appear in the Domain Activations list or network site selectors.
-- Fixed: PHP deprecation notices when searching the Domain Activations list on Multisite.
-- Fixed: The AI credit balance could show as zero after generating content.
-- Fixed: The Pay-As-You-Go credit breakdown could disappear from the AI credit counter after generating content.
-- Fixed: The Home breadcrumb link now includes a trailing slash in both the breadcrumb trail and its schema.
-- Fixed: The site SEO audit could report the sitemap as disabled while it was enabled.
-- Fixed: The AI Suite MCP setup page didn't show the new Application Password in the client snippet.
-- Fixed: The Block Settings panel of the AIOSEO blocks could appear empty after reopening it or switching sidebar tabs.
-- Fixed: The AIOSEO button in the Thrive Architect sidebar now shows its label when the sidebar is expanded.
-- Fixed: The Post Excerpt smart tag now shows the real excerpt in the Avada and WPBakery editors.
-- Fixed: Archives didn't output their configured meta keywords when dynamic keyword generation returned nothing.
-- Fixed: PHP warnings and a missing keywords meta tag when a keywords setting held a list of plain text values.
-- Fixed: A custom title separator using < or > could appear as an HTML code.
-- Fixed: Email reports showed a green up-arrow on Top Losing rows that had a positive change in clicks.
-- Fixed: Errors that could occur when inserting the Local SEO and HTML Sitemap blocks in the block editor.
-- Fixed: In the AIOSEO Details column quick editor, Save and Discard affected both the Title and Description instead of only the field being edited.
-- Fixed: Posts and pages couldn't be removed from the Exclude Posts / Pages field when the list was taller than the browser window.
-- Fixed: A link's title attribute could be applied to other links in the same paragraph in the block editor.
-- Fixed: SeedProd page detection no longer treats a post as page-builder content after SeedProd is deactivated.
-- Fixed: The Facebook image could appear in the Twitter preview, and vice versa, in the Social snippet preview.
-- Fixed: Improved security and access protections in SEO Revisions, SEO Analysis and the SEO Preview.
+- Fixed: Google Search Console no longer reports an "Invalid XML tag" error for sitemaps.
 
-**New in Version 5.0.1**
+**New in Version 5.0.6**
 
-- New: TruSEO content analysis for taxonomy terms, starting with WooCommerce product categories.
-- Fixed: SEO Analysis now shows a clear "Preview unavailable" message when a firewall blocks the homepage or competitor screenshot.
-- Fixed: Sitemap image URLs being duplicated on WordPress subdirectory installations.
-- Fixed: Redirects no longer create cache entries on sites that don't use the Redirects feature.
-- Fixed: Overlapping redirects now apply in the correct order.
-- Fixed: A textdomain loading notice that could appear when checking for addon updates on WordPress 6.7 and later.
-- Fixed: Table of Contents block sometimes reset custom heading text and pointed to incorrect links.
-- Fixed: Added a warning when a redirect's destination URL contains invalid characters in the domain.
-- Fixed: Redirects from child pages to parent pages not working for smart 404 redirects.
+- Updated: Sitemaps keep their styled, readable browser view now that Chrome is removing XSLT support, and no longer trigger Chrome's XSLT warning.
+- Updated: The deprecated static sitemap option has been removed, so all sitemaps are now generated dynamically, and "Delete Static Files" now only removes AIOSEO's own sitemap files.
+- Updated: Importing post and term meta from Yoast SEO now resets AIOSEO fields that were left on Yoast's defaults (after a confirmation prompt), so they match Yoast.
+- Updated: AI-generated image alt text now uses your site language.
+- Updated: Removed the TruSEO Word complexity check, which always passed and inflated readability scores.
+- Fixed: Yoast SEO imports now apply Yoast's page and article schema types, and imports from other SEO plugins no longer report success when they fail.
+- Fixed: The TruSEO Text alignment check now works in the block editor and detects centered paragraphs in the Classic Editor.
+- Fixed: The TruSEO highlighter could turn itself off after publishing a post or saving it in the Classic Editor.
+- Fixed: The TruSEO spelling popover now treats words that differ only in capital letters as separate issues.
+- Fixed: The spell checker now uses the Site Language instead of the editor's profile language, and no longer slows down admin pages by checking dictionary files on every load.
+- Fixed: TruSEO's link checks now handle nofollow, sponsored and ugc links correctly, and "Competing links" no longer blames internal links for an outbound keyword anchor.
+- Fixed: SEO Analysis now runs focus keyword checks on taxonomy terms, matches keyphrases that contain apostrophes or quotes, and only checks the post's own slug in the URL check.
+- Fixed: The posts list TruSEO score now respects the post's language, and SEO Analysis no longer skips pages with very large script or style blocks.
+- Fixed: The "Reset SEO Analysis Data" tool now confirms that it ran, and the SEO Analysis scan progress no longer counts unscanned pages as complete.
+- Fixed: The sitemap index now shows the correct last modified date and URL count for each sub-sitemap, without future dates from scheduled, draft or private posts.
+- Fixed: Sitemaps could fail to load when an excluded post or term entry was malformed.
+- Fixed: Child sitemaps could be empty on WPML sites with a hidden language.
+- Fixed: With sitemap indexes disabled, the sitemap breadcrumb no longer links to the page you're already on.
+- Fixed: Breadcrumb custom templates no longer show their HTML as text, and formatting such as italics in post titles shows again in breadcrumbs.
+- Fixed: Redirects with Ignore Case or a regex source that pointed back to the same URL could cause a redirect loop, and relative Target URLs could be saved with a leading double slash.
+- Fixed: Redirects tied to a post stopped working while the post was Private, and source URLs could be rejected as protected paths when the login URL had no path.
+- Fixed: Double-encoded redirect source URLs are now repaired on every site without losing spaces, the Redirects and Logs lists load without a page limit, and Redirects and Search Statistics no longer hit database errors when MySQL uses ANSI_QUOTES mode.
+- Fixed: Robots.txt rules with percent-encoded paths could be saved as "/", blocking more of the site than intended.
+- Fixed: Robots settings such as No Index could carry over between posts in REST API responses.
+- Fixed: The REST API no longer saves "Array" or fails when a list is sent for a single-value SEO field, and WooCommerce product webhooks could fail in some cases.
+- Fixed: Product schema now keeps each WooCommerce variation's own GTIN, including GTINs from the WooCommerce UPC, EAN, and ISBN plugin.
+- Fixed: Formidable rich text fields could break the Divi Visual Builder, and the AIOSEO panel in Elementor could collapse when clicking blank space.
+- Fixed: Improved WPML compatibility: the Focus Keyphrase, title formats and other fields can now be translated, translations no longer inherit the original's custom canonical URL, duplicated posts show their SEO data, and Remove Category Base no longer causes 404s on multilingual sites.
+- Fixed: Duplicated posts no longer keep the original's canonical URL (copies made since 5.0.2 are repaired on update), and cloning a post without AIOSEO data no longer logs PHP warnings.
+- Fixed: Social networks unchecked from "Use the same username" no longer drop their X (Twitter) and Facebook meta tags.
+- Fixed: Text from inline SVG images no longer appears in auto-generated descriptions or the search preview.
+- Fixed: AI features now stay off when AI is disabled, and the AI Image Generator and Media Library show an error when an image edit, delete or alt text save fails.
+- Fixed: The SEO Statistics graphs no longer overflow their card, and Elite users no longer see an Upgrade to Pro prompt in the Google Search Console settings.
+- Fixed: The Keyword Rank Tracker Import Keywords list now shows every untracked focus keyword, no longer re-offers long keywords after they're tracked, and displays special characters correctly.
+- Fixed: IndexNow could skip pinging posts and terms saved after a noindexed one in the same request.
+- Fixed: llms.txt no longer rebuilds on every post save, which could use a lot of memory on large sites. Rebuilds are now batched and only run for included post types.
+- Fixed: SEO Alerts no longer saves invalid or duplicate recipients, and recipient emails are hidden from users without access to Tools.
+- Fixed: Settings backups made in the same second are now kept separately, restoring or deleting a missing backup no longer reports success, and the Debug "Reset Data" tool no longer shows a false error.
+- Fixed: Uninstalling AIOSEO with the remove-data option enabled could also remove the settings of Broken Link Checker and 404 to 301.
+- Fixed: The SEO Setup Checklist no longer completes the site title & tagline task while the tagline is still the WordPress default.
+- Fixed: The block editor could get stuck on "Updating…" when another plugin read the AIOSEO save response first.
+- Fixed: The Link Assistant Link Report could show a blank page when opened right after saving Settings.
+- Fixed: "Learn More" links in the admin now open in a new tab.
+- Fixed: Improved security protections in the admin interface and the AI bulk content generator.
 
-**New in Version 5.0.0.1**
+**New in Version 5.0.5.1**
 
-- Updated: Made Search Appearance and Social Appearance cards in metabox collapsible.
-- Fixed: Focus keyword and additional keywords sometimes not appearing in TruSEO after 5.0.0 update.
-- Fixed: Resurfaced missing product ID, SKU and image alt text checks in TruSEO.
+- Fixed: Improved security protections for breadcrumb labels.
+- Fixed: Improved security protections for the redirect log search in the Abilities API.
 
 **See our [changelog on aioseo.com](https://aioseo.com/changelog/?utm_source=wprepo&utm_medium=link&utm_campaign=aioseo) for previous releases.**
 
@@ -351,6 +323,6 @@ AIOSEO can easily help you get your sitemaps listed inside Google Search Console
 
 == Upgrade Notice ==
 
-= 5.0.2 =
+= 5.0.6.1 =
 
 This update adds major improvements and bug fixes.
