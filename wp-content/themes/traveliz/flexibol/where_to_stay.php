@@ -48,7 +48,7 @@ $otel_cards_dir = function_exists( 'traveliz_pll_is_rtl' ) && traveliz_pll_is_rt
 								<h3 class="google-otel-card-title"><?php echo wp_kses( traveliz_hotel_card_title_html( $c_title ), traveliz_hotel_card_title_allowed_html() ); ?></h3>
 							<?php endif; ?>
 							<?php if ( ! empty( $c_text ) ) : ?>
-								<p class="google-otel-card-text"><?php echo wp_kses_post( $c_text ); ?></p>
+								<div class="google-otel-card-text"><?php echo wp_kses_post( $c_text ); ?></div>
 							<?php endif; ?>
 						</div>
 					<?php endwhile; ?>

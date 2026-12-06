@@ -1,40 +1,52 @@
-# 1. Игнорируем вообще всё в корне
-/*
-!/.gitignore
-!/.env.example
+# Служебные папки OpenServer, дампы БД, логи и рабочие утилиты
+.osp/
+/images/
+/sql/
+/tools/
+*.sql
+wp-config-sample.php
+/wp-content/debug.log
+/wp-content/index.php
+/wp-content/uploads2/
 
-# 2. Делаем исключение для wp-content
-!/wp-content/
+# Конфигурация и системные файлы сервера
+wp-config.php
+.htaccess
+robots.txt
+sitemap*.xml
+error_log
+.user.ini
+php.ini
 
-# 3. Игнорируем всё внутри wp-content
-/wp-content/*
+# Ядро WordPress
+/wp-admin/
+/wp-includes/
+/index.php
+/license.txt
+/readme.html
+/wp-activate.php
+/wp-blog-header.php
+/wp-comments-post.php
+/wp-cron.php
+/wp-links-opml.php
+/wp-load.php
+/wp-login.php
+/wp-mail.php
+/wp-settings.php
+/wp-signup.php
+/wp-trackback.php
+/xmlrpc.php
 
-# 4. Разрешаем нужные папки и файлы внутри wp-content
-!/wp-content/themes/
-!/wp-content/plugins/
-!/wp-content/mu-plugins/
-!/wp-content/carto-config.php
+# Медиафайлы, переводы и кэш
+/uploads/
+/wp-content/uploads/
+/wp-content/languages/
+/wp-content/upgrade/
+/wp-content/cache/
 
-# 4.2 Загрузчик .env для локальной разработки
-!/inc/
-!/inc/load-env.php
+# Все плагины целиком
+/wp-content/plugins/
 
-# 5. Игнорируем чужие темы (оставляем только traveliz)
-/wp-content/themes/*
-!/wp-content/themes/traveliz/
-
-# 6. Игнорируем сторонние плагины (оставляем только ваши)
-/wp-content/plugins/*
-!/wp-content/plugins/ai-calculator/
-!/wp-content/plugins/family-comfort-calc/
-!/wp-content/plugins/map-plum/
-!/wp-content/plugins/my-acf-ai-importer/
-!/wp-content/plugins/weather-image/
-!/wp-content/plugins/wt-reviews/
-
-# 7. Разрешаем всю папку mu-plugins
-!/wp-content/mu-plugins/
-
-# 8. Игнорируем секреты и тяжёлые геоданные
-.env
-*.geojson
+# Стандартные темы WP (кроме твоей рабочей)
+/wp-content/themes/twentytwenty*/
+/wp-content/themes/index.php
