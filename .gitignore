@@ -1,52 +1,17 @@
-# Служебные папки OpenServer, дампы БД, логи и рабочие утилиты
-.osp/
-/images/
-/sql/
-/tools/
-*.sql
-wp-config-sample.php
-/wp-content/debug.log
-/wp-content/index.php
-/wp-content/uploads2/
+# 1. Игнорируем абсолютно ВСЁ в корне проекта
+/*
 
-# Конфигурация и системные файлы сервера
-wp-config.php
-.htaccess
-robots.txt
-sitemap*.xml
-error_log
-.user.ini
-php.ini
+# 2. Разрешаем сам .gitignore
+!.gitignore
 
-# Ядро WordPress
-/wp-admin/
-/wp-includes/
-/index.php
-/license.txt
-/readme.html
-/wp-activate.php
-/wp-blog-header.php
-/wp-comments-post.php
-/wp-cron.php
-/wp-links-opml.php
-/wp-load.php
-/wp-login.php
-/wp-mail.php
-/wp-settings.php
-/wp-signup.php
-/wp-trackback.php
-/xmlrpc.php
+# 3. Заходим в wp-content, но игнорируем внутри всё
+!/wp-content/
+/wp-content/*
 
-# Медиафайлы, переводы и кэш
-/uploads/
-/wp-content/uploads/
-/wp-content/languages/
-/wp-content/upgrade/
-/wp-content/cache/
+# 4. Разрешаем ТОЛЬКО mu-plugins и themes
+!/wp-content/mu-plugins/
+!/wp-content/themes/
 
-# Все плагины целиком
-/wp-content/plugins/
-
-# Стандартные темы WP (кроме твоей рабочей)
+# 5. Исключаем стандартные темы WordPress внутри themes
 /wp-content/themes/twentytwenty*/
 /wp-content/themes/index.php
