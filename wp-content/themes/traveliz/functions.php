@@ -497,6 +497,7 @@ add_action( 'widgets_init', 'traveliz_widgets_init' );
  * Custom Menu Walker with Thumbnails
  */
 require get_template_directory() . '/inc/class-menu-walker.php';
+require get_template_directory() . '/inc/page-menu-icon.php';
 
 
 
