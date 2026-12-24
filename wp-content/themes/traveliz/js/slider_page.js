@@ -1,4 +1,6 @@
 jQuery(function($) {
+    var animating = false;
+
     function isCarouselRtl(carusel) {
         var $items = $(carusel).find('.now-carousel-items').first();
         if ($items.length) {
@@ -7,6 +9,25 @@ jQuery(function($) {
             }
         }
         return document.documentElement.getAttribute('dir') === 'rtl';
+    }
+
+    function slideStep($carusel, $block) {
+        var $items = $carusel.find('.now-carousel-items').first();
+        var gap = parseFloat($items.css('column-gap'));
+        if (isNaN(gap)) {
+            gap = parseFloat($items.css('gap'));
+        }
+        if (isNaN(gap)) {
+            gap = 0;
+        }
+        return $block.outerWidth() + gap;
+    }
+
+    function setTrackShift($items, px, animate) {
+        $items.css({
+            transition: animate ? 'transform 200ms ease' : 'none',
+            transform: px ? 'translateX(' + px + 'px)' : 'none'
+        });
     }
 
     // Обработка клика на стрелку вправо
@@ -32,23 +53,53 @@ jQuery(function($) {
     });
 
     function left_carusel(carusel) {
-        var block_width = $(carusel).find('.now-carousel-block').outerWidth();
-        $(carusel).find(".now-carousel-items .now-carousel-block").eq(-1).clone().prependTo($(carusel).find(".now-carousel-items"));
-        $(carusel).find(".now-carousel-items").css({ "left": "-" + block_width + "px" });
-        $(carusel).find(".now-carousel-items .now-carousel-block").eq(-1).remove();
-        $(carusel).find(".now-carousel-items").animate({ left: "0px" }, 200, function () {
-            setActiveCenter(carusel, false);
-        });
+        if (animating) {
+            return;
+        }
+        var $carusel = $(carusel);
+        var $items = $carusel.find('.now-carousel-items').first();
+        var $blocks = $items.find('.now-carousel-block');
+        if ($blocks.length < 2) {
+            return;
+        }
+
+        animating = true;
+        var step = slideStep($carusel, $blocks.eq(-1));
+        $blocks.eq(-1).clone().prependTo($items);
+        setTrackShift($items, -step, false);
+        $items[0].offsetHeight;
+        setTrackShift($items, 0, true);
+
+        window.setTimeout(function () {
+            $items.find('.now-carousel-block').eq(-1).remove();
+            setTrackShift($items, 0, false);
+            setActiveCenter($carusel, false);
+            animating = false;
+        }, 200);
     }
 
     function right_carusel(carusel) {
-        var block_width = $(carusel).find('.now-carousel-block').outerWidth();
-        $(carusel).find(".now-carousel-items").animate({ left: "-" + block_width + "px" }, 200, function () {
-            $(carusel).find(".now-carousel-items .now-carousel-block").eq(0).clone().appendTo($(carusel).find(".now-carousel-items"));
-            $(carusel).find(".now-carousel-items .now-carousel-block").eq(0).remove();
-            $(carusel).find(".now-carousel-items").css({ "left": "0px" });
-            setActiveCenter(carusel, false);
-        });
+        if (animating) {
+            return;
+        }
+        var $carusel = $(carusel);
+        var $items = $carusel.find('.now-carousel-items').first();
+        var $blocks = $items.find('.now-carousel-block');
+        if ($blocks.length < 2) {
+            return;
+        }
+
+        animating = true;
+        var step = slideStep($carusel, $blocks.eq(0));
+        setTrackShift($items, -step, true);
+
+        window.setTimeout(function () {
+            $items.find('.now-carousel-block').eq(0).clone().appendTo($items);
+            $items.find('.now-carousel-block').eq(0).remove();
+            setTrackShift($items, 0, false);
+            setActiveCenter($carusel, false);
+            animating = false;
+        }, 200);
     }
 
     function setActiveCenter(carusel, preserveIfAlreadyActive) {
@@ -66,7 +117,13 @@ jQuery(function($) {
         var wrapperRect = $wrapper[0].getBoundingClientRect();
         var wrapperLeft = wrapperRect.left;
         var wrapperRight = wrapperRect.right;
-        var viewCenter = wrapperLeft + wrapperRect.width / 2;
+        var visibleLeft = Math.max(wrapperLeft, 0);
+        var visibleRight = Math.min(wrapperRight, window.innerWidth || document.documentElement.clientWidth);
+        if (visibleRight <= visibleLeft) {
+            visibleLeft = wrapperLeft;
+            visibleRight = wrapperRight;
+        }
+        var viewCenter = (visibleLeft + visibleRight) / 2;
 
         var visibleBlocks = [];
         $carusel.find(".now-carousel-items .now-carousel-block").each(function () {
@@ -135,15 +192,64 @@ jQuery(function($) {
     setTimeout(initCarouselActive, 250);
     setTimeout(initCarouselActive, 800);
     window.addEventListener('load', initCarouselActive);
-    // auto_right('.now-carousel:first'); // включить, если нужна автопрокрутка
 
-    // Автоматическая прокрутка
-    function auto_right(carusel) {
-        setInterval(function () {
-            if (!$(carusel).is('.now-hover'))
-                right_carusel(carusel);
-        }, 1000);
+    var touchStartX = 0;
+    var touchStartY = 0;
+    var touchEndX = 0;
+    var touchEndY = 0;
+    var swipeCarousel = null;
+
+    function bindSeasonSwipe() {
+        var wrappers = document.querySelectorAll('.slider-pogoda .now-carousel-wrapper');
+        for (var i = 0; i < wrappers.length; i++) {
+            var wrapper = wrappers[i];
+            if (wrapper.getAttribute('data-season-swipe') === '1') {
+                continue;
+            }
+            wrapper.setAttribute('data-season-swipe', '1');
+
+            wrapper.addEventListener('touchstart', function (e) {
+                if (!e.touches || !e.touches.length) {
+                    return;
+                }
+                swipeCarousel = this.closest('.now-carousel');
+                touchStartX = touchEndX = e.touches[0].clientX;
+                touchStartY = touchEndY = e.touches[0].clientY;
+            }, { passive: true });
+
+            wrapper.addEventListener('touchmove', function (e) {
+                if (!e.touches || !e.touches.length) {
+                    return;
+                }
+                touchEndX = e.touches[0].clientX;
+                touchEndY = e.touches[0].clientY;
+                var dx = Math.abs(touchStartX - touchEndX);
+                var dy = Math.abs(touchStartY - touchEndY);
+                if (dx > 10 && dx > dy) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+
+            wrapper.addEventListener('touchend', function () {
+                if (!swipeCarousel) {
+                    return;
+                }
+                var dx = touchStartX - touchEndX;
+                var dy = Math.abs(touchStartY - touchEndY);
+                var carusel = swipeCarousel;
+                swipeCarousel = null;
+                if (Math.abs(dx) < 35 || dy > 70 || Math.abs(dx) < dy) {
+                    return;
+                }
+                if (dx > 0) {
+                    right_carusel(carusel);
+                } else {
+                    left_carusel(carusel);
+                }
+            }, { passive: true });
+        }
     }
+    bindSeasonSwipe();
 
     // Навели курсор на карусель
     $(document).on('mouseenter', '.now-carousel', function () { $(this).addClass('now-hover'); });

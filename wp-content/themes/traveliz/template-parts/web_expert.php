@@ -36,6 +36,22 @@ if ( $img_url === '' ) {
 if ( $title === '' && $text === '' ) {
 	return;
 }
+
+$role = '';
+$body = $text;
+$plain = trim( wp_strip_all_tags( str_ireplace( array( '<br>', '<br/>', '<br />' ), "\n", $text ) ) );
+$lines = preg_split( "/\n+/u", $plain );
+if ( is_array( $lines ) && count( $lines ) > 1 ) {
+	$first = trim( $lines[0] );
+	$rest  = trim( implode( "\n\n", array_slice( $lines, 1 ) ) );
+	if ( $first !== '' && $rest !== '' && mb_strlen( $first ) <= 80 ) {
+		$role = $first;
+		$body = $rest;
+		if ( stripos( $text, '<bdi' ) !== false ) {
+			$body = '<bdi dir="rtl">' . esc_html( $body ) . '</bdi>';
+		}
+	}
+}
 ?>
 
 <section class="web-expert">
@@ -43,11 +59,18 @@ if ( $title === '' && $text === '' ) {
 		<div class="web-expert-into">
 			<img src="<?php echo esc_url( $img_url ); ?>" alt="<?php echo esc_attr( wp_strip_all_tags( $img_alt ) ); ?>">
 			<div class="the_web">
-				<?php if ( $title !== '' ) : ?>
-					<h3><?php echo wp_kses_post( $title ); ?></h3>
+				<?php if ( $title !== '' || $role !== '' ) : ?>
+					<div class="web-expert-head">
+						<?php if ( $title !== '' ) : ?>
+							<h3><?php echo wp_kses_post( $title ); ?></h3>
+						<?php endif; ?>
+						<?php if ( $role !== '' ) : ?>
+							<span class="web-expert-role"><?php echo esc_html( $role ); ?></span>
+						<?php endif; ?>
+					</div>
 				<?php endif; ?>
-				<?php if ( $text !== '' ) : ?>
-					<p><?php echo wp_kses_post( $text ); ?></p>
+				<?php if ( $body !== '' ) : ?>
+					<p><?php echo wp_kses_post( $body ); ?></p>
 				<?php endif; ?>
 			</div>
 		</div>

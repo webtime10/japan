@@ -132,4 +132,8 @@ $carousel_dir         = function_exists( 'traveliz_pll_is_rtl' ) && traveliz_pll
 		</div>
 	</div>
 </section>
-<script src="<?php echo get_template_directory_uri(); ?>/js/slider_page.js"></script>
+<?php
+$slider_page_path = get_template_directory() . '/js/slider_page.js';
+$slider_page_ver  = file_exists( $slider_page_path ) ? (string) filemtime( $slider_page_path ) : '';
+?>
+<script src="<?php echo esc_url( get_template_directory_uri() . '/js/slider_page.js' . ( $slider_page_ver !== '' ? '?ver=' . rawurlencode( $slider_page_ver ) : '' ) ); ?>"></script>

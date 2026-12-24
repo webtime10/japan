@@ -1020,6 +1020,13 @@ function s_flexibol_register_constructor_fields() {
 								'type'  => 'text',
 							),
 							array(
+								'key'          => 'field_s_flexibol_attractions_article_url',
+								'label'        => 'Ссылка на статью',
+								'name'         => 's_flexibol_attractions_article_url',
+								'type'         => 'text',
+								'instructions' => 'Кнопка «Найти статью» ищет страницу по полю «Заголовок блока» и подставляет URL.',
+							),
+							array(
 								'key'   => 'field_s_flexibol_attractions_dop_text_landmark',
 								'label' => 'Текст под заголовком',
 								'name'  => 'dop_text_landmark',

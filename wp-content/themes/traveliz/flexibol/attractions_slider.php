@@ -8,6 +8,7 @@ if ( get_row_layout() !== 's_flexibol_attractions_slider' ) {
 }
 
 $title = get_sub_field( 's_flexibol_attractions_title' );
+$article_url = get_sub_field( 's_flexibol_attractions_article_url' );
 $dop_text_landmark = get_sub_field( 'dop_text_landmark' );
 $background_image = get_sub_field( 's_flexibol_attractions_background_image' );
 $shadow_image     = get_sub_field( 's_flexibol_attractions_shadow_image' );
@@ -39,7 +40,13 @@ $shadow_url     = traveliz_attractions_image_url( $shadow_image );
 >
 	<div class="container-4">
 		<?php if ( ! empty( $title ) ) : ?>
-			<h2><?php echo wp_kses_post( $title ); ?></h2>
+			<h2>
+				<?php if ( ! empty( $article_url ) ) : ?>
+					<a href="<?php echo esc_url( $article_url ); ?>"><?php echo wp_kses_post( $title ); ?></a>
+				<?php else : ?>
+					<?php echo wp_kses_post( $title ); ?>
+				<?php endif; ?>
+			</h2>
 		<?php endif; ?>
 		<?php if ( ! empty( $dop_text_landmark ) ) : ?>
 			<div class="dop_text_landmark"><?php echo wp_kses_post( $dop_text_landmark ); ?></div>
@@ -56,7 +63,8 @@ $shadow_url     = traveliz_attractions_image_url( $shadow_image );
 								$a_img = get_sub_field( 's_flexibol_attractions_image' );
 								$a_text = get_sub_field( 's_flexibol_attractions_text' );
 								$a_btn_text = get_sub_field( 's_flexibol_attractions_button_text' );
-								$a_btn_link = get_sub_field( 's_flexibol_attractions_button_link' );
+								$a_btn_link = trim( (string) get_sub_field( 's_flexibol_attractions_button_link' ) );
+								$a_btn_href = ( '' !== $a_btn_link && '#' !== $a_btn_link ) ? esc_url( $a_btn_link ) : '';
 
 								$a_img_url = '';
 								$a_img_alt = '';
@@ -73,10 +81,17 @@ $shadow_url     = traveliz_attractions_image_url( $shadow_image );
 							?>
 								<div class="carousel-block_m">
 									<div>
-										<a class="attractions-r" href="<?php echo esc_url( $a_btn_link ?: '#' ); ?>">
-											<img class="forma11" src="<?php echo esc_url( get_template_directory_uri() . '/img/forma1.webp' ); ?>" alt="">
-											<img class="attractions-img" src="<?php echo esc_url( $a_img_url ); ?>" alt="<?php echo esc_attr( wp_strip_all_tags( $a_img_alt ) ); ?>" />
-										</a>
+										<?php if ( $a_btn_href ) : ?>
+											<a class="attractions-r" href="<?php echo esc_url( $a_btn_href ); ?>">
+												<img class="forma11" src="<?php echo esc_url( get_template_directory_uri() . '/img/forma1.webp' ); ?>" alt="">
+												<img class="attractions-img" src="<?php echo esc_url( $a_img_url ); ?>" alt="<?php echo esc_attr( wp_strip_all_tags( $a_img_alt ) ); ?>" />
+											</a>
+										<?php else : ?>
+											<span class="attractions-r">
+												<img class="forma11" src="<?php echo esc_url( get_template_directory_uri() . '/img/forma1.webp' ); ?>" alt="">
+												<img class="attractions-img" src="<?php echo esc_url( $a_img_url ); ?>" alt="<?php echo esc_attr( wp_strip_all_tags( $a_img_alt ) ); ?>" />
+											</span>
+										<?php endif; ?>
 
 										<div class="attractions-h">
 											<?php if ( ! empty( $a_title ) ) : ?>
@@ -93,8 +108,8 @@ $shadow_url     = traveliz_attractions_image_url( $shadow_image );
 												?></div>
 											<?php endif; ?>
 
-											<?php if ( ! empty( $a_btn_text ) ) : ?>
-												<a class="ddfsd" href="<?php echo esc_url( $a_btn_link ?: '#' ); ?>">
+											<?php if ( ! empty( $a_btn_text ) && $a_btn_href ) : ?>
+												<a class="ddfsd" href="<?php echo esc_url( $a_btn_href ); ?>">
 													<?php echo wp_kses_post( $a_btn_text ); ?>
 												</a>
 											<?php endif; ?>

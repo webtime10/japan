@@ -55,6 +55,22 @@ function traveliz_scripts() {
     // Cropper.js
     wp_enqueue_script( 'cropper-js', 'https://cdn.jsdelivr.net/npm/cropperjs@1.6.1/dist/cropper.min.js', array(), '1.6.1', true );
     wp_enqueue_script( 'cursor-script', get_template_directory_uri() . '/js/cursor.js', array('jquery', 'cropper-js'), _S_VERSION, true );
+    $a11y_icon_left = get_template_directory() . '/js/a11y-icon-left.js';
+    wp_enqueue_script(
+        'traveliz-a11y-icon-left',
+        get_template_directory_uri() . '/js/a11y-icon-left.js',
+        array(),
+        file_exists( $a11y_icon_left ) ? (string) filemtime( $a11y_icon_left ) : _S_VERSION,
+        true
+    );
+    $country_heading_mobile = get_template_directory() . '/js/country-heading-mobile.js';
+    wp_enqueue_script(
+        'traveliz-country-heading-mobile',
+        get_template_directory_uri() . '/js/country-heading-mobile.js',
+        array(),
+        file_exists( $country_heading_mobile ) ? (string) filemtime( $country_heading_mobile ) : _S_VERSION,
+        false
+    );
     if ( is_singular() && comments_open() && get_option( 'thread_comments' ) ) {
         wp_enqueue_script( 'comment-reply' );
     }
@@ -1693,6 +1709,13 @@ require_once get_template_directory() . '/inc/city-slider-find-page.php';
  * Код: inc/region-slider-find-page.php
  */
 require_once get_template_directory() . '/inc/region-slider-find-page.php';
+
+/**
+ * Attractions slider: кнопка «Найти статью».
+ * Ищет страницу по «Заголовок блока» или Card title и подставляет URL.
+ * Код: inc/attractions-slider-find-article.php
+ */
+require_once get_template_directory() . '/inc/attractions-slider-find-article.php';
 
 // Shortcodes
 require_once get_template_directory() . '/shortcode/reviews.php';

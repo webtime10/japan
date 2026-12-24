@@ -198,6 +198,7 @@ max-width: 1130;
     display: inline-block;
     position: relative;
     width: 503px;
+    z-index: 2;
 }
 .attractions-r img{
         width: 100%;
