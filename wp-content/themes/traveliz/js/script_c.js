@@ -795,7 +795,7 @@ jQuery(document).ready(function($) {
   
 	// Плавная фиксация меню при прокрутке
 	let lastScrollTop = 0;
-	const scrollThreshold = 100; // Расстояние прокрутки для активации фиксации
+	const scrollThreshold = 50; // Та же граница, что и у фиксации шапки
 	
 	$(window).on('scroll', function() {
 	  const scrollTop = $(this).scrollTop();

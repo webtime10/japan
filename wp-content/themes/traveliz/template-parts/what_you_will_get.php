@@ -90,11 +90,11 @@ $best_value_for_money = get_field('best_value_for_money', 'option');
                 <div class="what-will-happen-cta">
 				<div class="what-will-happen-price">
 					
-                       <div class="wrap-phone-webp">
+                       <!--<div class="wrap-phone-webp">
                             <span><?php echo $best_value; ?></span>
                             <img width="136" height="40" class="phon1" src="<?php echo get_template_directory_uri(); ?>/img/Rectangle74.webp" alt="" />
                             <img width="19" height="19" class="star-cta" src="<?php echo get_template_directory_uri(); ?>/img/image1408.webp" alt="" />
-                       </div>
+                       </div>-->
 					
 				</div>
                 <div class="ef-0">

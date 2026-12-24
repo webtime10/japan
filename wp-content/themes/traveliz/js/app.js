@@ -160,4 +160,81 @@ class Modal {
 
 document.addEventListener('DOMContentLoaded', () => {
     new Modal('.modal-trigger_vt', '.modal_vt', '.overlay_vt');
+    initContactModalWt();
 });
+
+function initContactModalWt() {
+    const modal = document.querySelector('.modal_wt');
+    const overlay = document.querySelector('.overlay_wt');
+
+    if (!modal) {
+        return;
+    }
+
+    function isOpen() {
+        return modal.style.display === 'block';
+    }
+
+    function open() {
+        const form = modal.querySelector('form');
+        if (form) {
+            form.reset();
+        }
+
+        if (overlay) {
+            overlay.style.display = 'block';
+        }
+        modal.style.display = 'block';
+        document.body.classList.add('modal-open');
+
+        setTimeout(() => {
+            modal.style.opacity = '1';
+            if (overlay) {
+                overlay.style.opacity = '1';
+            }
+        }, 10);
+    }
+
+    function close() {
+        if (!isOpen()) {
+            return;
+        }
+
+        modal.style.opacity = '0';
+        if (overlay) {
+            overlay.style.opacity = '0';
+        }
+
+        setTimeout(() => {
+            modal.style.display = 'none';
+            if (overlay) {
+                overlay.style.display = 'none';
+            }
+            document.body.classList.remove('modal-open');
+        }, 300);
+    }
+
+    document.addEventListener('click', (e) => {
+        const trigger = e.target.closest('.modal-trigger_wt');
+        if (trigger) {
+            e.preventDefault();
+            open();
+            return;
+        }
+
+        if (e.target.closest('.modal-close_wt')) {
+            close();
+            return;
+        }
+
+        if (overlay && e.target === overlay) {
+            close();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isOpen()) {
+            close();
+        }
+    });
+}

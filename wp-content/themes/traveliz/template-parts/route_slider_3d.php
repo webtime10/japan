@@ -73,7 +73,7 @@
        <div class="route-left">
      
         <div class="wrap-rout">
-             <h2><?php echo$title_route_slider_3d; ?></h2>
+             <h2><?php echo $title_route_slider_3d; ?></h2>
  <p><?php echo $text_route_slider_3d; ?></p>
             </div>
         <div class="wrap-rout-ptice">

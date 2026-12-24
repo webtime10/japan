@@ -394,6 +394,14 @@ width: 100%;
 .into-route div:nth-child(2) {
     order: 1;
 }
+section.route h2.route-title-mobile {
+    margin: 61px 0 -25px;
+    padding: 0 8px;
+    text-align: center !important;
+}
+.carousel-dots_d3{
+    display: none;
+}
 .now-carousel-items {
 
     left: 45px;
@@ -1381,7 +1389,7 @@ margin-left: 11px;
     }
 .what-will-happen-cta {
     width: 535px;
-    padding: 0 35px;
+    padding: 35px 35px 6px;
 }
 .attractions-r {
         display: inline-block;
@@ -1607,7 +1615,7 @@ html[dir="rtl"] .now-carousel-items{
     background: url(../img/2222.png);
     background-repeat: no-repeat;
     background-size: cover;
-    padding-top: 44px;
+    padding-top: 0px;
     padding-bottom: 0px;
     margin-top: 137px;
     background-position: center center;
@@ -1717,7 +1725,7 @@ left: 0px !important;
 }
     .reviews-section {
 
-        margin-top: 57px;
+        margin-top: 0px;
 
     }
     .carousel-block img {
@@ -2101,6 +2109,13 @@ html[dir="rtl"] .carousel-button-left_d3 {
 .swiss-experience{
   overflow: hidden;
 }
+.into-route2 {
+    width: 100%;
+    max-width: 100%;
+    margin-top: 8px;
+    padding-top: 45px;
+    text-align: center;
+}
 
     .active-otd-banner {
   
@@ -2197,6 +2212,7 @@ html[dir="rtl"] .into-2-bas-swiss .carousel-block_m {
 }
     .right-into-swiss {
         margin-top: 48px;
+        padding-bottom: 26px;
     }
     html[dir="ltr"] .flag-swiss img {
     width: 96px;
@@ -3231,8 +3247,8 @@ font-size: 16px;
     padding: 0 18px;
 }
         .what-will-happen-cta {
-        width: 100%;
-        padding: 0 17px;
+            width: 100%;
+            padding: 18px 17px 0px;
     }
     .ef-0 div {
         display: flex;
@@ -3412,6 +3428,10 @@ html[dir="rtl"] .now-carousel .now-carousel-items{
 .into-route2{
     display: block;
 }
+section.route .into-route2 h2.route-title-mobile {
+    margin: 8px 8px 14px;
+    text-align: center;
+}
 .reviews-section.reviews2 .carousel-wrapper_m {
     margin: 0px 0px;
     overflow: hidden;
@@ -3484,6 +3504,8 @@ html[dir="rtl"] .now-carousel .now-carousel-items{
         height: 296px !important;
   
     }
+
+
         .photo-container-1 {
         position: relative;
         display: block !important;
@@ -3534,6 +3556,44 @@ html[dir="rtl"] .now-carousel .now-carousel-items{
         grid-template-columns: 1fr;
     }
  }
+  @media (max-width: 778px) {
+html[dir="rtl"] .smenu {
+    flex-direction: column;
+}
+.smenu>div>a {
+    display: inline-flex;
+}
+.smenu>div {
+    position: static;
+    border-bottom: 1px solid #E9E9E9;
+    padding: 9px 3px;
+}
+.smenu-container {
+    border-bottom-right-radius: 0px;
+    border-bottom-left-radius: 0px;
+}
+html[dir="ltr"] .smenu a {
+    display: flex;
+    width: 100%;
+}
+html[dir="ltr"] .smenu {
+    display: flex !important;
+    flex-direction: column !important;
+}
+html[dir="ltr"] .smenu>div {
+    text-align: left;
+}
+.smenu {
+    padding: 0 16px !important;
+}
+.wrap-btn-menu-wotasap.active button.button-up {
+    opacity: 0;
+}
+.wrap-btn-menu-wotasap button.button-up {
+    opacity: 1;
+}
+  }
+
   @media (max-width: 536px) {
         .expert-quote-wrap {
         position: relative;
@@ -3588,22 +3648,10 @@ order: 3;
 
     }
 
-html[dir="rtl"] .smenu {
-    flex-direction: column;
-}
-.smenu>div>a {
-    display: inline-flex;
-
-}
         .reviews-container-into .carousel-button-left_m {
         position: relative;
     
     }
-.smenu>div {
-    position: static;
-    border-bottom: 1px solid #E9E9E9;
-    padding: 9px 3px;
-}
 .wrap-9 .what-will-happen-buttons {
 
     grid-row-gap: 9px;
@@ -3658,11 +3706,6 @@ html[dir="rtl"] .wrap-9 .btn-phone {
         white-space: normal;
         TOP: -98PX;
     }
-.smenu-container {
-
-        border-bottom-right-radius: 0px;
-        border-bottom-left-radius: 0px;
-    }
    .reviewsn .reviews-container-into .carousel-button-left_m {
         position: relative;
         left: 0px;
@@ -3695,6 +3738,34 @@ display: none;
             border-radius: 100px !important;
         width: 62px;
         height: 62px;
+}
+.wrap-9 .img-wrap-whatsapp-mobile{
+    align-items: center;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.wrap-9 .fix-wrap-whatsapp-mobile{
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    color: #fff;
+    direction: rtl;
+    text-align: right;
+    line-height: 1.2;
+}
+.wrap-9 .btn-whatsapp .whatsapp-mobile-title,
+.wrap-9 .btn-whatsapp .whatsapp-mobile-subtitle{
+    display: block;
+    color: #fff;
+}
+.wrap-9 .whatsapp-mobile-title{
+    font-size: 16px;
+    font-weight: 700;
+}
+.wrap-9 .whatsapp-mobile-subtitle{
+    font-size: 14px;
+    font-weight: 500;
 }
 .wrap-9 .what-will-happen-buttons .btn-whatsapp {
     height: 65px;
@@ -3776,19 +3847,6 @@ html[dir="ltr"] .item-block-2 span {
         margin-top: 8px;
     }
 
-      html[dir="ltr"] .smenu a {
-        display: flex;
-        width: 100%;
-    }
-    html[dir="ltr"] .smenu{
-        display: flex !important;
-        flex-direction: column !important;
-    }
-    html[dir="ltr"] .smenu>div {
-text-align: left;
-    }
-    
-
 .wrap-9  .btn-primary{
 width: 90%;
 margin: 0 auto;
@@ -3797,13 +3855,6 @@ margin: 0 auto;
 width: 90%;
 margin: 0 auto;
 }
-.smenu {
-
-              padding: 0 16px !important;
- 
-    }
-
-
 .wrap-9 {
            display: flex;
         flex-direction: column;
@@ -3827,16 +3878,9 @@ margin: 0 auto;
         position: relative;
         top: -3px;
     }
-    .wrap-btn-menu-wotasap.active button.button-up{
-opacity: 0;
-    }
 .what-will-happen-benefits{
     display: none;
 }
-
-    .wrap-btn-menu-wotasap button.button-up{
-       opacity: 1; 
-    }
         .sw-24 {
          position: relative;
         top: -80px;
@@ -4245,7 +4289,7 @@ width: 29px;
     color: #0B2744;
 }
 .container-4 h2 {
-        padding: 0 0px;
+        padding: 47px 0px 0px;
         line-height: 42px !important;
         font-size: 30px !important;
     }
@@ -5286,4 +5330,22 @@ display: none;
 .timeline-item .event-description {
     direction: rtl !important;
     text-align: right !important;
+}
+
+@media (max-width: 470px) {
+    section.region .carousel-items {
+        margin-left: calc((100% - 330px) / 2);
+    }
+}
+
+/* Только кнопка слайдера достопримечательностей на главной */
+section.landmark a.button-slider-text,
+html[dir="rtl"] section.landmark a.button-slider-text,
+html[dir="rtl"] section.landmark a.button-slider-text:link,
+html[dir="rtl"] section.landmark a.button-slider-text:visited,
+html[dir="rtl"] section.landmark a.button-slider-text:hover,
+html[dir="rtl"] section.landmark a.button-slider-text:active {
+    padding: 0 10px;
+    font-size: 15px !important;
+    text-align: center;
 }

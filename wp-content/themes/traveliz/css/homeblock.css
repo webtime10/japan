@@ -435,7 +435,7 @@ font-weight: 500;
     padding-bottom: 8px;
 }
 .what-will-happen-benefits{
-     margin-top: 14px;
+     margin-top: 25px;
     display: flex;
     justify-content: space-between;
     padding-bottom: 23px;
@@ -641,8 +641,9 @@ display: none !important;
 .what-will-happen-cta{
    
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08), 0 4px 10px rgba(0, 0, 0, 0.05);
-    margin-top: 34px;
+    margin-top: 77px;
     margin-left: 0px;
+    padding-top: 44px;
             }
 .into-what-will-happen{
     padding-top: 70px;

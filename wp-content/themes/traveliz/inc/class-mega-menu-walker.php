@@ -69,10 +69,10 @@ class Mega_Menu_Walker extends Walker_Nav_Menu {
             $attributes .= ! empty( $item->target ) ? ' target="' . esc_attr( $item->target ) . '"' : '';
             $attributes .= ! empty( $item->xfn ) ? ' rel="' . esc_attr( $item->xfn ) . '"' : '';
             
-            // Иконка пункта берётся из поля «Иконка для страниц».
+            // Картинка пункта меню, иначе иконка страницы.
             $thumbnail = '';
-            if ( $item->object_id && function_exists( 'traveliz_get_page_menu_icon_html' ) ) {
-                $thumbnail = traveliz_get_page_menu_icon_html( $item->object_id, 'main-menu-thumbnail' );
+            if ( function_exists( 'traveliz_get_nav_item_icon_html' ) ) {
+                $thumbnail = traveliz_get_nav_item_icon_html( $item, 'main-menu-thumbnail' );
             }
             
             $item_output = '<a' . $attributes . '>';
@@ -115,11 +115,14 @@ class Mega_Menu_Walker extends Walker_Nav_Menu {
                 $this->section_count = 0;
                 $this->image_inserted = false;
                 
-                // Получаем картинку из ACF поля menu_image для этой страницы
+                // Картинка из пункта меню, иначе из ACF поля menu_image этой страницы.
                 $panel_image = '';
-                $panel_link = ''; // Ссылка для картинки из ACF поля link_menu
+                $panel_link  = ! empty( $item->url ) ? esc_url( $item->url ) : '#';
+                if ( function_exists( 'traveliz_get_menu_item_mega_image_url' ) ) {
+                    $panel_image = traveliz_get_menu_item_mega_image_url( $item->ID );
+                }
                 
-                if ( $item->object_id && function_exists( 'get_field' ) ) {
+                if ( '' === $panel_image && $item->object_id && function_exists( 'get_field' ) ) {
                     // Получаем картинку
                     $acf_image = get_field( 'menu_image', $item->object_id );
                     
@@ -240,9 +243,9 @@ class Mega_Menu_Walker extends Walker_Nav_Menu {
                     }
                 }
                 
-                // Если ACF поля нет, берём иконку для страниц.
-                if ( ! $thumbnail && function_exists( 'traveliz_get_page_menu_icon_html' ) ) {
-                    $thumbnail = traveliz_get_page_menu_icon_html( $item->object_id, 'menu-item-thumbnail' );
+                // Картинка пункта меню, иначе иконка страницы.
+                if ( ! $thumbnail && function_exists( 'traveliz_get_nav_item_icon_html' ) ) {
+                    $thumbnail = traveliz_get_nav_item_icon_html( $item, 'menu-item-thumbnail' );
                 }
             }
             

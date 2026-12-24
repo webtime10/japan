@@ -1301,6 +1301,58 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 /**
+ * На узком экране заголовок блока маршрута переносится к карусели.
+ * До 544px карусель — .into-route2, выше и до 1240px — .route-right.
+ */
+(function () {
+	var mobileQuery = window.matchMedia('(max-width: 1240px)');
+	var phoneQuery = window.matchMedia('(max-width: 544px)');
+
+	function placeRouteTitles() {
+		document.querySelectorAll('section.route').forEach(function (section) {
+			var title = section.querySelector('.wrap-rout h2, h2.route-title-mobile');
+			var wrap = section.querySelector('.wrap-rout');
+			if (!title || !wrap) {
+				return;
+			}
+
+			if (!mobileQuery.matches) {
+				title.classList.remove('route-title-mobile');
+				if (title.parentElement !== wrap) {
+					wrap.insertBefore(title, wrap.firstChild);
+				}
+				return;
+			}
+
+			var target = null;
+			if (phoneQuery.matches) {
+				target = section.querySelector('.into-route2');
+			}
+			if (!target) {
+				target = section.querySelector('.route-right');
+			}
+			if (!target) {
+				return;
+			}
+
+			title.classList.add('route-title-mobile');
+			if (title.parentElement !== target || target.firstElementChild !== title) {
+				target.insertBefore(title, target.firstChild);
+			}
+		});
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', placeRouteTitles);
+	} else {
+		placeRouteTitles();
+	}
+
+	mobileQuery.addEventListener('change', placeRouteTitles);
+	phoneQuery.addEventListener('change', placeRouteTitles);
+})();
+
+/**
  * Открытие/закрытие формы: .new_order-mr (основной блок) или .flexibol-toggle (flexible).
  * Панель flexible: .s-flexibol-rewopen или section.flexibol-open внутри .flexibol-block.
  */

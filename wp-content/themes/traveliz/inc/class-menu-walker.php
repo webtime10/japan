@@ -29,10 +29,10 @@ class Menu_With_Thumbnails_Walker extends Walker_Nav_Menu {
 		$attributes .= ! empty( $item->xfn )        ? ' rel="'    . esc_attr( $item->xfn        ) .'"' : '';
 		$attributes .= ! empty( $item->url )       ? ' href="'   . esc_attr( $item->url        ) .'"' : '';
 
-		// Иконка пункта берётся из поля «Иконка для страниц».
+		// Картинка пункта меню, иначе иконка страницы.
 		$thumbnail = '';
-		if ( $item->object_id && function_exists( 'traveliz_get_page_menu_icon_html' ) ) {
-			$thumbnail = traveliz_get_page_menu_icon_html( $item->object_id, 'menu-item-thumbnail' );
+		if ( function_exists( 'traveliz_get_nav_item_icon_html' ) ) {
+			$thumbnail = traveliz_get_nav_item_icon_html( $item, 'menu-item-thumbnail' );
 		}
 
 		$item_output = isset( $args->before ) ? $args->before : '';

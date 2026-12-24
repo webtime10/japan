@@ -95,4 +95,6 @@ return [
     'footer_nav_about'       => 'אודותינו',
     'footer_ratings_heading' => 'ציונים',
     'footer_reviews_label'   => 'ביקורות',
+    'whatsapp_mobile_title'    => 'בואו לתכנן את הטיול ליפן',
+    'whatsapp_mobile_subtitle' => 'דברו עם המומחה בוואטסאפ',
 ];

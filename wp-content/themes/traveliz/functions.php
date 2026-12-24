@@ -41,7 +41,9 @@ function traveliz_scripts() {
     wp_enqueue_style( 'sl-style', get_template_directory_uri() . '/css/slider.css', array(), _S_VERSION );
 	wp_enqueue_style( 'sl-rtll', get_template_directory_uri() . '/css/rtl.css', array(), _S_VERSION );
 	wp_enqueue_style( 'sl-ltll', get_template_directory_uri() . '/css/ltr.css', array(), _S_VERSION );
-	wp_enqueue_style( 'menu_l', get_template_directory_uri() . '/css/menu_l.css', array(), _S_VERSION );
+	$menu_l_path = get_template_directory() . '/css/menu_l.css';
+	$menu_l_ver  = file_exists( $menu_l_path ) ? (string) filemtime( $menu_l_path ) : _S_VERSION;
+	wp_enqueue_style( 'menu_l', get_template_directory_uri() . '/css/menu_l.css', array(), $menu_l_ver );
     wp_enqueue_style( 'media-style', get_template_directory_uri() . '/css/madia.css', array( 'traveliz-front-page-style', 'smartmenus-blue', 'cursor-style' ), _S_VERSION );
  
    
@@ -71,7 +73,9 @@ function enqueue_my_region_styles() {
 add_action( 'wp_enqueue_scripts', 'enqueue_my_region_styles' );
 
 function enqueue_media_custom_last() {
-    wp_enqueue_style( 'media-custom', get_template_directory_uri() . '/css/media-custom.css', array(), _S_VERSION );
+    $media_custom_path = get_template_directory() . '/css/media-custom.css';
+    $media_custom_ver  = file_exists( $media_custom_path ) ? (string) filemtime( $media_custom_path ) : _S_VERSION;
+    wp_enqueue_style( 'media-custom', get_template_directory_uri() . '/css/media-custom.css', array(), $media_custom_ver );
 }
 add_action( 'wp_enqueue_scripts', 'enqueue_media_custom_last', 999 );
 
@@ -498,6 +502,7 @@ add_action( 'widgets_init', 'traveliz_widgets_init' );
  */
 require get_template_directory() . '/inc/class-menu-walker.php';
 require get_template_directory() . '/inc/page-menu-icon.php';
+require get_template_directory() . '/inc/menu-city-region.php';
 
 
 

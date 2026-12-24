@@ -23,7 +23,7 @@ $search_dir_class = $search_is_rtl_ui ? 'search-overlay--rtl' : 'search-overlay-
 ?>
 <section class="hero-wrapper" class="wrap-main">
 <header>
-    <div class="container-3">
+    <div class="container-3 con-3">
         <div class="into-header">
            <div class="hamburger-menu">
                <button class="hamburger-btn" id="hamburger-btn">

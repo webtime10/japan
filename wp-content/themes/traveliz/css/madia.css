@@ -309,6 +309,14 @@
     display: flex;
 }
 }
+@media (max-width: 778px) {
+    .mega .menu-item-with-thumb > a {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 1px 0;
+    }
+}
 
   @media (max-width: 715px) {  
     .container-4, .container-3{

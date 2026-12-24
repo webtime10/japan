@@ -50,7 +50,9 @@ ol, ul {
     position: relative;
     top: -6px;
 }
-
+.footer-column.footer-ratings{
+display: none;
+}
 
 .container-4{
     font-family: 'Heebo', sans-serif;
@@ -542,8 +544,8 @@ background-size: cover;
 }
 
 
-.container-3{
-    max-width: 1217px;
+.container-3.con-3{
+    max-width: 1250px;
     margin: 0 auto;
 }
 .form-actions_vt {

@@ -118,7 +118,8 @@
     display: block;
 }
 .nav-wrap .smenu-container {
-    width: 529px;
+    width: 772px;
+    padding-right: 17px;
 }
 .current-lang-flag{
     position: relative;

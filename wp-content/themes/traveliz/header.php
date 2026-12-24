@@ -51,7 +51,7 @@ $search_dir_class = $search_is_rtl_ui ? 'search-overlay--rtl' : 'search-overlay-
     <div class="hero-wrapper wrap-main no-bg">
 <?php endif; ?>
 <header>
-    <div class="container-3">
+    <div class="container-3 con-3">
                 <div class="into-header-0">
                    
                     <div class="nav-wrap">

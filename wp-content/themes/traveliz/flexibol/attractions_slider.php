@@ -78,7 +78,7 @@ $shadow_url     = traveliz_attractions_image_url( $shadow_image );
 											<img class="attractions-img" src="<?php echo esc_url( $a_img_url ); ?>" alt="<?php echo esc_attr( wp_strip_all_tags( $a_img_alt ) ); ?>" />
 										</a>
 
-										<div>
+										<div class="attractions-h">
 											<?php if ( ! empty( $a_title ) ) : ?>
 												<h3><?php echo wp_kses_post( $a_title ); ?></h3>
 											<?php endif; ?>
@@ -94,7 +94,7 @@ $shadow_url     = traveliz_attractions_image_url( $shadow_image );
 											<?php endif; ?>
 
 											<?php if ( ! empty( $a_btn_text ) ) : ?>
-												<a href="<?php echo esc_url( $a_btn_link ?: '#' ); ?>">
+												<a class="ddfsd" href="<?php echo esc_url( $a_btn_link ?: '#' ); ?>">
 													<?php echo wp_kses_post( $a_btn_text ); ?>
 												</a>
 											<?php endif; ?>
