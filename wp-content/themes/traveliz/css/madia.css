@@ -469,7 +469,12 @@ a[href="#tab3"] {
     }
    }
    @media (max-width: 450px) { 
-
+    .btn-primary span {
+        color: #695729;
+        font-weight: 600;
+        margin-left: 0px;
+        font-size: 16px;
+    }
 .btn-yellow {
     background: linear-gradient(254.44deg, #F3D17B 10.01%, #FFECB4 47.46%, #F3D17B 87.94%);
     color: #695729;
@@ -538,7 +543,12 @@ main {
     padding-bottom: 116px;
 }
     }
-
+    @media (max-width: 396px) {
+        .btn-primary span {
+     
+            font-size: 15px;
+        }
+    }
     @media (max-width: 360px) { 
 .container-4, .container-3 {
         padding: 0 10px !important;

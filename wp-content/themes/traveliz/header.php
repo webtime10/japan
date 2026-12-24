@@ -98,7 +98,7 @@ $search_dir_class = $search_is_rtl_ui ? 'search-overlay--rtl' : 'search-overlay-
     ?>
 
 <div class="wrap-9">
-<?php get_template_part( 'template-parts/what_you_will_get_buttons' ); ?>
+<?php get_template_part( 'template-parts/mobile_menu_buttons' ); ?>
         <div class="custom-lang-switcher">
 
            <?php

@@ -1862,6 +1862,9 @@ display: none;
     .logo2 img{
         width: 169px;
     }
+    .wrap-9 .wrap-whatsapp-mobile {
+        display: none;
+    }
 }
 @media (max-width: 862px) { 
     .oleksandr-wrap>div {
@@ -3592,6 +3595,10 @@ html[dir="ltr"] .smenu>div {
 .wrap-btn-menu-wotasap button.button-up {
     opacity: 1;
 }
+.wrap-9 .what-will-happen-buttons {
+    display: flex;
+    flex-direction: column;
+}
   }
 
   @media (max-width: 536px) {
@@ -3625,11 +3632,11 @@ html[dir="ltr"] .smenu>div {
     .what-will-happen-section .wrap-whatsapp-mobile{
 display: none !important;
     }
-    .wrap-9 .what-will-happen-buttons .btn-primary{
-order: 2;
-    }
         .wrap-9 .what-will-happen-buttons .btn-whatsapp{
 order: 1;
+    }
+    .wrap-9 .what-will-happen-buttons .btn-primary{
+order: 2;
     }
     .wrap-9 .what-will-happen-buttons .btn-phone{
 order: 3;
@@ -3738,6 +3745,7 @@ display: none;
             border-radius: 100px !important;
         width: 62px;
         height: 62px;
+        object-fit: cover;
 }
 .wrap-9 .img-wrap-whatsapp-mobile{
     align-items: center;
@@ -3766,6 +3774,54 @@ display: none;
 .wrap-9 .whatsapp-mobile-subtitle{
     font-size: 14px;
     font-weight: 500;
+}
+.wrap-9 .mobile-menu-buttons .wrap-whatsapp-mobile{
+    display: flex !important;
+}
+.wrap-9 .mobile-menu-buttons .btn-whatsapp{
+    width: 100%;
+}
+.wrap-9 .mobile-menu-buttons .fix-wrap-whatsapp-mobile{
+    gap: 4px;
+    align-items: start;
+    padding-right: 16px;
+}
+.wrap-9 .mobile-menu-buttons .btn-whatsapp .whatsapp-mobile-title{
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 22px;
+    text-decoration: none;
+}
+.wrap-9 .mobile-menu-buttons .btn-whatsapp .whatsapp-mobile-subtitle{
+    color: #ABFFBA;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 18px;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+}
+.wrap-9 .mobile-menu-buttons .btn-primary,
+.wrap-9 .mobile-menu-buttons .btn-phone,
+html[dir="rtl"] .wrap-9 .mobile-menu-buttons .btn-primary,
+html[dir="rtl"] .wrap-9 .mobile-menu-buttons .btn-phone{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    direction: ltr;
+}
+.wrap-9 .mobile-menu-buttons .btn-primary-tap{
+    width: 27px;
+    height: 27px;
+    flex: 0 0 27px;
+}
+.wrap-9 .mobile-menu-buttons .btn-phone svg{
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
 }
 .wrap-9 .what-will-happen-buttons .btn-whatsapp {
     height: 65px;
