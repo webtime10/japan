@@ -277,10 +277,12 @@ width: 100%;
     z-index: 2;
 }
 
-.slider-pogoda-dop{
-    background: #eeeeeed1;
-    padding: 7px 5px 1px;
-}
+
+    .slider-pogoda-dop {
+        background: #eeeeeed1;
+        padding: 0px 5px 1px;
+    }
+
 
   .see-video text, .see-video textPath {
 
@@ -1492,7 +1494,7 @@ html[dir="rtl"] .now-carousel-items{
     background-repeat: no-repeat;
     background-position: center;
     background-size: cover;
-    padding-top: 42px;
+    padding-top: 0px;
     padding-bottom: 31px;
 }
     .pod-zag-pogoda {
@@ -2116,7 +2118,7 @@ html[dir="rtl"] .carousel-button-left_d3 {
 .into-route2 {
     width: 100%;
     max-width: 100%;
-    margin-top: 8px;
+    margin-top: 0px;
     padding-top: 45px;
     text-align: center;
 }
