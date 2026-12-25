@@ -113,6 +113,7 @@ if ($green_group) :
                 <?php if ( $ua_footer_sitemap_title ) : ?>
                     <h3 class="footer-heading"><?php echo wp_kses_post( $ua_footer_sitemap_title ); ?></h3>
                 <?php endif; ?>
+                <?php do_action( 'japan_html_sitemap_footer' ); ?>
        
             </div>
  
