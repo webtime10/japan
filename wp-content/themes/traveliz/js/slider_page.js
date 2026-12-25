@@ -23,14 +23,54 @@ jQuery(function($) {
         return $block.outerWidth() + gap;
     }
 
-    function setTrackShift($items, px, animate) {
+    function viewCenter($wrapper) {
+        var wrapperRect = $wrapper[0].getBoundingClientRect();
+        var visibleLeft = Math.max(wrapperRect.left, 0);
+        var visibleRight = Math.min(wrapperRect.right, window.innerWidth || document.documentElement.clientWidth);
+        if (visibleRight <= visibleLeft) {
+            visibleLeft = wrapperRect.left;
+            visibleRight = wrapperRect.right;
+        }
+        return (visibleLeft + visibleRight) / 2;
+    }
+
+    function alignX($items) {
+        var value = parseFloat($items.data('alignX'));
+        return isNaN(value) ? 0 : value;
+    }
+
+    function setTrackShift($items, slidePx, animate) {
+        var px = alignX($items) + slidePx;
         $items.css({
             transition: animate ? 'transform 200ms ease' : 'none',
             transform: px ? 'translateX(' + px + 'px)' : 'none'
         });
     }
 
-    // Обработка клика на стрелку вправо
+    function cloneBlock($block) {
+        return $block.clone().removeClass('is-active');
+    }
+
+    function clearActive($carusel) {
+        $carusel.find('.now-carousel-block').removeClass('is-active');
+    }
+
+    function alignActive($carusel) {
+        var $items = $carusel.find('.now-carousel-items').first();
+        var $wrapper = $carusel.find('.now-carousel-wrapper').first();
+        var $active = $items.find('.now-carousel-block.is-active').first();
+        if (!$items.length || !$wrapper.length || !$active.length) {
+            return;
+        }
+        var rect = $active[0].getBoundingClientRect();
+        var delta = viewCenter($wrapper) - (rect.left + rect.width / 2);
+        if (Math.abs(delta) < 1) {
+            return;
+        }
+        $items.data('alignX', alignX($items) + delta);
+        setTrackShift($items, 0, false);
+    }
+
     $(document).on('click', ".now-carousel-button-right", function () {
         var carusel = $(this).parents('.now-carousel');
         if (isCarouselRtl(carusel)) {
@@ -41,7 +81,6 @@ jQuery(function($) {
         return false;
     });
 
-    // Обработка клика на стрелку влево
     $(document).on('click', ".now-carousel-button-left", function () {
         var carusel = $(this).parents('.now-carousel');
         if (isCarouselRtl(carusel)) {
@@ -64,8 +103,10 @@ jQuery(function($) {
         }
 
         animating = true;
-        var step = slideStep($carusel, $blocks.eq(-1));
-        $blocks.eq(-1).clone().prependTo($items);
+        clearActive($carusel);
+        $items[0].offsetHeight;
+        var step = slideStep($carusel, $items.find('.now-carousel-block').eq(-1));
+        cloneBlock($items.find('.now-carousel-block').eq(-1)).prependTo($items);
         setTrackShift($items, -step, false);
         $items[0].offsetHeight;
         setTrackShift($items, 0, true);
@@ -73,7 +114,8 @@ jQuery(function($) {
         window.setTimeout(function () {
             $items.find('.now-carousel-block').eq(-1).remove();
             setTrackShift($items, 0, false);
-            setActiveCenter($carusel, false);
+            setActiveCenter($carusel);
+            alignActive($carusel);
             animating = false;
         }, 200);
     }
@@ -90,108 +132,78 @@ jQuery(function($) {
         }
 
         animating = true;
-        var step = slideStep($carusel, $blocks.eq(0));
+        clearActive($carusel);
+        $items[0].offsetHeight;
+        var step = slideStep($carusel, $items.find('.now-carousel-block').eq(0));
         setTrackShift($items, -step, true);
 
         window.setTimeout(function () {
-            $items.find('.now-carousel-block').eq(0).clone().appendTo($items);
+            cloneBlock($items.find('.now-carousel-block').eq(0)).appendTo($items);
             $items.find('.now-carousel-block').eq(0).remove();
             setTrackShift($items, 0, false);
-            setActiveCenter($carusel, false);
+            setActiveCenter($carusel);
+            alignActive($carusel);
             animating = false;
         }, 200);
     }
 
-    function setActiveCenter(carusel, preserveIfAlreadyActive) {
+    function setActiveCenter(carusel) {
         var $carusel = $(carusel);
         var $wrapper = $carusel.find(".now-carousel-wrapper").first();
         if (!$wrapper.length) return;
 
-        // If server already marked some slide as active, preserve it during initial init.
-        if (preserveIfAlreadyActive) {
-            if ($carusel.find(".now-carousel-items .now-carousel-block.is-active").length) {
-                return;
-            }
-        }
-
         var wrapperRect = $wrapper[0].getBoundingClientRect();
-        var wrapperLeft = wrapperRect.left;
-        var wrapperRight = wrapperRect.right;
-        var visibleLeft = Math.max(wrapperLeft, 0);
-        var visibleRight = Math.min(wrapperRight, window.innerWidth || document.documentElement.clientWidth);
-        if (visibleRight <= visibleLeft) {
-            visibleLeft = wrapperLeft;
-            visibleRight = wrapperRight;
-        }
-        var viewCenter = (visibleLeft + visibleRight) / 2;
-
+        var center = viewCenter($wrapper);
         var visibleBlocks = [];
         $carusel.find(".now-carousel-items .now-carousel-block").each(function () {
-            var el = this;
-            var rect = el.getBoundingClientRect();
-            var left = rect.left;
-            var right = rect.right;
-
-            // блок считается видимым, если он хотя бы частично попадает в область wrapper
-            if (right > wrapperLeft && left < wrapperRight) {
-                var center = left + rect.width / 2;
-                visibleBlocks.push({ el: $(el), center: center });
+            var rect = this.getBoundingClientRect();
+            if (rect.right > wrapperRect.left && rect.left < wrapperRect.right) {
+                visibleBlocks.push({ el: $(this), center: rect.left + rect.width / 2 });
             }
         });
 
         var $blocks = $carusel.find(".now-carousel-items .now-carousel-block");
         $blocks.removeClass("is-active");
 
-        if (visibleBlocks.length === 0) {
-            // Fallback: mark the middle block active (works with flex + justify-content center).
+        if (!visibleBlocks.length) {
             if ($blocks.length) {
-                var midIndex = Math.floor($blocks.length / 2);
-                $blocks.eq(midIndex).addClass("is-active");
+                $blocks.eq(Math.floor($blocks.length / 2)).addClass("is-active");
             }
             return;
         }
 
-        // находим блок, чей центр ближе всего к центру области просмотра
         var active = visibleBlocks.reduce(function (best, curr) {
             if (!best) return curr;
-            return (Math.abs(curr.center - viewCenter) < Math.abs(best.center - viewCenter)) ? curr : best;
+            return (Math.abs(curr.center - center) < Math.abs(best.center - center)) ? curr : best;
         }, null);
 
-        // если по геометрии не получилось выбрать - ставим "центр" по индексу
         if (active && active.el) {
             active.el.addClass("is-active");
         } else if ($blocks.length) {
-            var midIndex = Math.floor($blocks.length / 2);
-            $blocks.eq(midIndex).addClass("is-active");
+            $blocks.eq(Math.floor($blocks.length / 2)).addClass("is-active");
         }
     }
 
-    // Инициализация: выбираем именно seasons (slider-pogoda), иначе другая карусель может перехватить active.
     function initCarouselActive() {
-        // First try visible seasons block (ACF). If none found, fallback to first.
         var $carousel = $('.slider-pogoda:visible .now-carousel').first();
         if (!$carousel.length) {
             $carousel = $('.slider-pogoda .now-carousel').first();
         }
         if (!$carousel.length) return;
 
-        // Если сервер уже отметил активный слайд (is-active), сохраняем его.
-        // Иначе ставим актив на "середину" и потом уточняем геометрией.
-        var $blocks = $carousel.find(".now-carousel-items .now-carousel-block");
-        var hasActive = $blocks.filter(".is-active").length > 0;
-
-        if (!hasActive && $blocks.length) {
-            $blocks.removeClass("is-active");
-            $blocks.eq(Math.floor($blocks.length / 2)).addClass("is-active");
-        }
-
-        setActiveCenter($carousel, true);
+        setActiveCenter($carousel);
+        alignActive($carousel);
     }
     initCarouselActive();
-    // Доп. повторы: размеры/offsets могут корректно появляться не сразу
     setTimeout(initCarouselActive, 250);
     setTimeout(initCarouselActive, 800);
     window.addEventListener('load', initCarouselActive);
+    window.addEventListener('resize', function () {
+        var $carousel = $('.slider-pogoda .now-carousel').first();
+        if (!$carousel.length || animating) return;
+        setActiveCenter($carousel);
+        alignActive($carousel);
+    });
 
     var touchStartX = 0;
     var touchStartY = 0;
@@ -251,8 +263,6 @@ jQuery(function($) {
     }
     bindSeasonSwipe();
 
-    // Навели курсор на карусель
     $(document).on('mouseenter', '.now-carousel', function () { $(this).addClass('now-hover'); });
-    // Убрали курсор с карусели
     $(document).on('mouseleave', '.now-carousel', function () { $(this).removeClass('now-hover'); });
 });

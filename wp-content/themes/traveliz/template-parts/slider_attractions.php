@@ -23,6 +23,10 @@ $button_slider_text = get_field('button_atraction', 'option');
                                 $a_title = get_sub_field( 'title_attractions' );
                                 $a_text  = get_sub_field( 'text_attractions' );
                                 $a_img   = get_sub_field( 'img_attractions' );
+                                $a_link  = trim( (string) get_sub_field( 'link_attractions' ) );
+                                if ( '' === $a_link || '#' === $a_link ) {
+                                    $a_link = (string) $button_slider_link;
+                                }
 
                                 // Логика картинки
                                 $a_img_url = '';
@@ -42,7 +46,7 @@ $button_slider_text = get_field('button_atraction', 'option');
                                 <div class="carousel-block_m">
                                     <div>
 
-                                        <a class="attractions-r" href="<?php echo esc_url($button_slider_link); ?>">
+                                        <a class="attractions-r" href="<?php echo esc_url( $a_link ); ?>">
                                            
                                         <img class="forma11" src="<?php echo get_template_directory_uri(); ?>/img/forma1.webp" alt="">
                                         <img class="attractions-img" src="<?php echo esc_url( $a_img_url ); ?>" alt="<?php echo esc_attr( wp_strip_all_tags( $a_title ) ); ?>" />
@@ -63,7 +67,7 @@ $button_slider_text = get_field('button_atraction', 'option');
                                             <?php endif; ?>
 
                                             <?php if ( $button_slider_text ) : ?>
-                                                <a class="button-slider-text" href="<?php echo esc_url($button_slider_link); ?>">
+                                                <a class="button-slider-text" href="<?php echo esc_url( $a_link ); ?>">
                                                     <span><?php echo wp_kses_post($button_slider_text); ?></span>
                                                 </a>
                                             <?php endif; ?>

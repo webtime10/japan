@@ -1716,6 +1716,7 @@ require_once get_template_directory() . '/inc/region-slider-find-page.php';
  * Код: inc/attractions-slider-find-article.php
  */
 require_once get_template_directory() . '/inc/attractions-slider-find-article.php';
+require_once get_template_directory() . '/inc/attractions-slider-find-page.php';
 
 // Shortcodes
 require_once get_template_directory() . '/shortcode/reviews.php';

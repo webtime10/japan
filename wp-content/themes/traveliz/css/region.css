@@ -1121,6 +1121,10 @@ html[dir="rtl"] .now-carousel-items[dir="rtl"] {
   flex-direction: column;
 }
 
+.slider-pogoda .now-carousel-block {
+  transition: none;
+}
+
 /* визуально выделяем активную центральную карточку */
 .now-carousel-block.is-active {
   /* активный слайд: ширина 294px, высота 411px */
