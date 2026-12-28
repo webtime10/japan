@@ -27,6 +27,7 @@ $button_slider_text = get_field('button_atraction', 'option');
                                 if ( '' === $a_link || '#' === $a_link ) {
                                     $a_link = (string) $button_slider_link;
                                 }
+                                $a_has_page = ( '' !== $a_link && '#' !== $a_link );
 
                                 // Логика картинки
                                 $a_img_url = '';
@@ -43,7 +44,7 @@ $button_slider_text = get_field('button_atraction', 'option');
                                 }
                                 ?>
 
-                                <div class="carousel-block_m">
+                                <div class="carousel-block_m"<?php echo $a_has_page ? ' data-href="' . esc_url( $a_link ) . '"' : ''; ?>>
                                     <div>
 
                                         <a class="attractions-r" href="<?php echo esc_url( $a_link ); ?>">

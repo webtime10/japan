@@ -79,7 +79,7 @@ $shadow_url     = traveliz_attractions_image_url( $shadow_image );
 									$a_img_url = get_template_directory_uri() . '/img/no.webp';
 								}
 							?>
-								<div class="carousel-block_m">
+								<div class="carousel-block_m"<?php echo $a_btn_href ? ' data-href="' . esc_url( $a_btn_href ) . '"' : ''; ?>>
 									<div>
 										<?php if ( $a_btn_href ) : ?>
 											<a class="attractions-r" href="<?php echo esc_url( $a_btn_href ); ?>">

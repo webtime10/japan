@@ -54,7 +54,8 @@ function traveliz_scripts() {
     wp_enqueue_script( 'script-ap', get_template_directory_uri() . '/js/app.js', array(), _S_VERSION, true );
     // Cropper.js
     wp_enqueue_script( 'cropper-js', 'https://cdn.jsdelivr.net/npm/cropperjs@1.6.1/dist/cropper.min.js', array(), '1.6.1', true );
-    wp_enqueue_script( 'cursor-script', get_template_directory_uri() . '/js/cursor.js', array('jquery', 'cropper-js'), _S_VERSION, true );
+    $cursor_js_path = get_template_directory() . '/js/cursor.js';
+    wp_enqueue_script( 'cursor-script', get_template_directory_uri() . '/js/cursor.js', array('jquery', 'cropper-js'), file_exists( $cursor_js_path ) ? (string) filemtime( $cursor_js_path ) : _S_VERSION, true );
     $a11y_icon_left = get_template_directory() . '/js/a11y-icon-left.js';
     wp_enqueue_script(
         'traveliz-a11y-icon-left',
@@ -1695,7 +1696,7 @@ function traveliz_hotel_card_title_allowed_html() {
 }
 
 /**
- * City Slider: кнопка Find page.
+ * City Slider: кнопка Find page и «Найти статью» у каждого слайда.
  * По названию слайда ищет страницу, где этот город упоминается чаще всего,
  * и записывает ссылку только в пустое поле. Заполненные поля не трогает.
  * Код: inc/city-slider-find-page.php
@@ -1703,7 +1704,7 @@ function traveliz_hotel_card_title_allowed_html() {
 require_once get_template_directory() . '/inc/city-slider-find-page.php';
 
 /**
- * Region Slider: кнопка Find page.
+ * Region Slider: кнопка Find page и «Найти статью» у каждого слайда.
  * Аналог слайдера городов для Slider Region (slider_1 / репитер slider_11).
  * По title_1 ищет страницу и пишет URL только в пустое link_1.
  * Код: inc/region-slider-find-page.php
@@ -1716,6 +1717,13 @@ require_once get_template_directory() . '/inc/region-slider-find-page.php';
  * Код: inc/attractions-slider-find-article.php
  */
 require_once get_template_directory() . '/inc/attractions-slider-find-article.php';
+
+/**
+ * Attractions slider: кнопка Find page.
+ * На главной и в блоке страницы ищет страницу достопримечательности
+ * и пишет ссылку только в пустое поле. Заполненные ссылки не трогает.
+ * Код: inc/attractions-slider-find-page.php
+ */
 require_once get_template_directory() . '/inc/attractions-slider-find-page.php';
 
 // Shortcodes

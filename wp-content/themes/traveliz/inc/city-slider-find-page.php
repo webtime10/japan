@@ -314,6 +314,310 @@ function traveliz_city_slider_find_url( $title ) {
 }
 
 /**
+ * Несколько лучших страниц для кнопки «Найти статью» у одного слайда.
+ * Тот же вес, что у Find page. Если есть сильное совпадение по заголовку,
+ * слабые упоминания в список не попадают.
+ *
+ * @param string $title Название города или региона.
+ * @return array<int, array{id:int,title:string,url:string}>
+ */
+function traveliz_city_slider_find_matches( $title ) {
+	$needle = trim( wp_strip_all_tags( (string) $title ) );
+	if ( mb_strlen( $needle, 'UTF-8' ) < 2 ) {
+		return array();
+	}
+
+	$scored = array();
+	$needle_l = mb_strtolower( $needle, 'UTF-8' );
+	$slug_needle = sanitize_title( $needle );
+	foreach ( traveliz_city_slider_search_corpus() as $item ) {
+		$score = traveliz_city_slider_score_page( $item, $needle );
+		if ( $score < 1 ) {
+			continue;
+		}
+		$title_l = mb_strtolower( $item['title'], 'UTF-8' );
+		$title_hit = false !== mb_strpos( $title_l, $needle_l, 0, 'UTF-8' );
+		$slug_hit = '' !== $slug_needle && false !== strpos( $item['slug'], $slug_needle );
+		$mentions = traveliz_city_slider_mention_count( $item['text'], $needle );
+		if ( ! $title_hit && ! $slug_hit && $mentions < 3 ) {
+			continue;
+		}
+		$url = get_permalink( $item['id'] );
+		if ( ! is_string( $url ) || '' === $url ) {
+			continue;
+		}
+		$scored[] = array(
+			'id'    => (int) $item['id'],
+			'title' => $item['title'],
+			'url'   => $url,
+			'score' => $score,
+		);
+	}
+
+	usort(
+		$scored,
+		static function ( $a, $b ) {
+			if ( $a['score'] === $b['score'] ) {
+				return $a['id'] - $b['id'];
+			}
+			return $b['score'] - $a['score'];
+		}
+	);
+
+	if ( ! empty( $scored ) && (int) $scored[0]['score'] >= 20000 ) {
+		$scored = array_values(
+			array_filter(
+				$scored,
+				static function ( $item ) {
+					return (int) $item['score'] >= 15000;
+				}
+			)
+		);
+	}
+
+	$matches = array();
+	foreach ( array_slice( $scored, 0, 8 ) as $item ) {
+		$matches[] = array(
+			'id'    => $item['id'],
+			'title' => $item['title'],
+			'url'   => $item['url'],
+		);
+	}
+
+	return $matches;
+}
+
+/**
+ * AJAX кнопки «Найти статью» для одного города или региона.
+ */
+function traveliz_city_slider_find_article_ajax() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_send_json_error( array( 'message' => 'Forbidden' ), 403 );
+	}
+	check_ajax_referer( 'traveliz_city_slider_find_article', 'nonce' );
+
+	$title = isset( $_POST['title'] ) ? sanitize_text_field( wp_unslash( $_POST['title'] ) ) : '';
+	wp_send_json_success(
+		array(
+			'matches' => traveliz_city_slider_find_matches( $title ),
+		)
+	);
+}
+add_action( 'wp_ajax_traveliz_city_slider_find_article', 'traveliz_city_slider_find_article_ajax' );
+
+/**
+ * Кнопка «Найти статью» у поля Link на экранах Slider city и Slider Region.
+ *
+ * @param string $hook Текущий экран.
+ */
+function traveliz_place_slider_find_article_assets( $hook ) {
+	unset( $hook );
+	if ( ! isset( $_GET['page'] ) ) {
+		return;
+	}
+
+	$page = (string) $_GET['page'];
+	if ( 'slider_2' === $page ) {
+		$title_name = 'title_2';
+		$link_name  = 'link_2';
+	} elseif ( 'slider_1' === $page ) {
+		$title_name = 'title_1';
+		$link_name  = 'link_1';
+	} else {
+		return;
+	}
+
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+
+	$title_json = wp_json_encode( $title_name );
+	$link_json  = wp_json_encode( $link_name );
+
+	$js = <<<JS
+(function () {
+	var titleName = {$title_json};
+	var linkName = {$link_json};
+
+	function setStatus(wrap, text) {
+		var status = wrap.querySelector('.traveliz-find-article-status');
+		if (status) {
+			status.textContent = text || '';
+		}
+		var list = wrap.querySelector('.traveliz-find-article-list');
+		if (list) {
+			list.remove();
+		}
+	}
+
+	function applyMatch(input, match) {
+		input.value = match.url;
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+	}
+
+	function showChoices(wrap, input, matches) {
+		var list = document.createElement('ul');
+		list.className = 'traveliz-find-article-list';
+		matches.forEach(function (match) {
+			var item = document.createElement('li');
+			var choice = document.createElement('button');
+			choice.type = 'button';
+			choice.className = 'button';
+			choice.textContent = match.title + ' — ' + match.url;
+			choice.addEventListener('click', function () {
+				applyMatch(input, match);
+				setStatus(wrap, 'Найдено: ' + match.title);
+			});
+			item.appendChild(choice);
+			list.appendChild(item);
+		});
+		wrap.appendChild(list);
+	}
+
+	function mountField(field) {
+		if (!field || field.dataset.findArticleReady === '1') {
+			return;
+		}
+		if (field.closest('.acf-clone')) {
+			return;
+		}
+		field.dataset.findArticleReady = '1';
+		var wrap = document.createElement('div');
+		wrap.className = 'traveliz-find-article-wrap';
+		var button = document.createElement('button');
+		button.type = 'button';
+		button.className = 'button traveliz-place-find-article';
+		button.textContent = 'Найти статью';
+		var status = document.createElement('div');
+		status.className = 'traveliz-find-article-status';
+		wrap.appendChild(button);
+		wrap.appendChild(status);
+		var inputBox = field.querySelector('.acf-input');
+		if (inputBox) {
+			inputBox.appendChild(wrap);
+		}
+	}
+
+	function mountAll() {
+		document.querySelectorAll('.acf-field[data-name="' + linkName + '"]').forEach(mountField);
+	}
+
+	document.addEventListener('click', function (event) {
+		var button = event.target.closest('.traveliz-place-find-article');
+		if (!button) {
+			return;
+		}
+		var wrap = button.closest('.traveliz-find-article-wrap');
+		var field = button.closest('.acf-field');
+		var row = button.closest('.acf-row');
+		var input = field ? field.querySelector('input') : null;
+		var titleInput = row ? row.querySelector('.acf-field[data-name="' + titleName + '"] input') : null;
+		var title = titleInput ? titleInput.value.trim() : '';
+		var config = window.travelizPlaceSliderFindArticle || {};
+
+		if (!wrap || !input) {
+			return;
+		}
+		if (!title) {
+			setStatus(wrap, 'Сначала заполните заголовок');
+			return;
+		}
+		if (!config.ajaxUrl || !config.nonce) {
+			setStatus(wrap, 'Не удалось запустить поиск');
+			return;
+		}
+
+		button.disabled = true;
+		setStatus(wrap, 'Ищу...');
+
+		var body = new URLSearchParams();
+		body.set('action', 'traveliz_city_slider_find_article');
+		body.set('nonce', config.nonce);
+		body.set('title', title);
+
+		fetch(config.ajaxUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+			body: body.toString()
+		})
+			.then(function (response) { return response.json(); })
+			.then(function (payload) {
+				var matches = payload && payload.success && payload.data && payload.data.matches ? payload.data.matches : [];
+				if (!matches.length) {
+					setStatus(wrap, 'Ничего не найдено');
+					return;
+				}
+				if (matches.length === 1) {
+					applyMatch(input, matches[0]);
+					setStatus(wrap, 'Найдено: ' + matches[0].title);
+					return;
+				}
+				setStatus(wrap, 'Найдено несколько вариантов');
+				showChoices(wrap, input, matches);
+			})
+			.catch(function () {
+				setStatus(wrap, 'Ошибка поиска');
+			})
+			.finally(function () {
+				button.disabled = false;
+			});
+	});
+
+	function start() {
+		mountAll();
+		var tries = 0;
+		var timer = setInterval(function () {
+			tries++;
+			mountAll();
+			if (tries >= 40) {
+				clearInterval(timer);
+			}
+		}, 250);
+	}
+
+	if (window.acf && typeof window.acf.addAction === 'function') {
+		window.acf.addAction('ready', start);
+		window.acf.addAction('append', function () {
+			mountAll();
+		});
+	}
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', start);
+	} else {
+		start();
+	}
+})();
+JS;
+
+	$deps = array( 'jquery' );
+	if ( wp_script_is( 'acf-input', 'registered' ) || wp_script_is( 'acf-input', 'enqueued' ) ) {
+		$deps[] = 'acf-input';
+	}
+
+	wp_register_script( 'traveliz-place-slider-find-article', false, $deps, '1.0.0', true );
+	wp_enqueue_script( 'traveliz-place-slider-find-article' );
+	wp_localize_script(
+		'traveliz-place-slider-find-article',
+		'travelizPlaceSliderFindArticle',
+		array(
+			'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+			'nonce'   => wp_create_nonce( 'traveliz_city_slider_find_article' ),
+		)
+	);
+	wp_add_inline_script( 'traveliz-place-slider-find-article', $js );
+
+	wp_register_style( 'traveliz-place-slider-find-article', false, array(), '1.0.0' );
+	wp_enqueue_style( 'traveliz-place-slider-find-article' );
+	wp_add_inline_style(
+		'traveliz-place-slider-find-article',
+		'.traveliz-find-article-wrap{margin-top:6px}.traveliz-find-article-status{margin-top:6px;font-size:12px;line-height:1.4}.traveliz-find-article-list{margin:6px 0 0;padding:0;list-style:none}.traveliz-find-article-list button{display:block;width:100%;text-align:right;margin:0 0 4px;padding:4px 8px;cursor:pointer;background:#fff;border:1px solid #c3c4c7;border-radius:3px}.traveliz-find-article-list button:hover{border-color:#2271b1}'
+	);
+}
+add_action( 'admin_enqueue_scripts', 'traveliz_place_slider_find_article_assets' );
+
+/**
  * ---------------------------------------------------------------------------
  * 6) AJAX-обработчик кнопки Find page
  * ---------------------------------------------------------------------------

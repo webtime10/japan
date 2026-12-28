@@ -5517,3 +5517,7 @@ html[dir="rtl"] section.landmark a.button-slider-text:active {
     user-select: none;
     -webkit-user-select: none;
 }
+
+.landmark .carousel-block_m[data-href] {
+    cursor: pointer;
+}

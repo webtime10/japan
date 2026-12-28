@@ -505,4 +505,19 @@ jQuery(function($) {
 			window.location.href = url;
 		}
 	});
+
+	/**
+	 * Слайдер достопримечательностей: клик по всей карточке, как у слайдера городов.
+	 * Ссылка берётся из Button link и пишется в data-href.
+	 */
+	$(document).on('click', '.landmark .carousel-block_m[data-href]', function (e) {
+		if ($(e.target).closest('a').length) {
+			return;
+		}
+
+		var url = $(this).attr('data-href');
+		if (url) {
+			window.location.href = url;
+		}
+	});
 })(jQuery);
