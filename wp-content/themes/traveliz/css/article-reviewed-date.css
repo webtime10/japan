@@ -1,0 +1,39 @@
+.article-reviewed-date-wrap { margin-top: 8px; margin-bottom: 18px; }
+.article-reviewed-date { margin: 0; font-size: 15px; line-height: 1.4; color: #5b6470; text-align: right; }
+
+.article-reviewed-date-wrap.container {
+	max-width: 1190px;
+	margin-left: auto;
+	margin-right: auto;
+	box-sizing: border-box;
+}
+
+@media (max-width: 1240px) {
+	.article-reviewed-date-wrap.container {
+		max-width: 1024px;
+	}
+}
+
+@media (max-width: 1024px) {
+	.article-reviewed-date-wrap.container {
+		max-width: 768px;
+	}
+}
+
+@media (max-width: 768px) {
+	.article-reviewed-date-wrap.container {
+		max-width: 576px;
+	}
+}
+
+@media (max-width: 715px) {
+	.article-reviewed-date-wrap.container {
+		padding: 0 18px;
+	}
+}
+
+@media (max-width: 360px) {
+	.article-reviewed-date-wrap.container {
+		padding: 0 10px;
+	}
+}

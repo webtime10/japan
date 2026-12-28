@@ -5521,3 +5521,226 @@ html[dir="rtl"] section.landmark a.button-slider-text:active {
 .landmark .carousel-block_m[data-href] {
     cursor: pointer;
 }
+
+/* Tablet widths: intro photo was locked at 500px and sat on the right. */
+@media (max-width: 950px) and (min-width: 545px) {
+    .short-text-and-video .photo-container-1 {
+        width: min(100%, 643px) !important;
+        max-width: 643px;
+        margin-left: auto !important;
+        margin-right: auto !important;
+    }
+    .short-text-and-video .photo-container-1 {
+        overflow: hidden;
+    }
+    .short-text-and-video .photo-container-1 .floating-mountains,
+    .short-text-and-video .photo-container-1 .forma1 {
+        width: 100% !important;
+        max-width: 100%;
+    }
+    .short-text-and-video .photo-container-1 .forma1 {
+        height: 100% !important;
+        object-fit: fill;
+    }
+}
+
+/* Comparison cards stayed desktop-sized and were cut off below ~1223px. */
+@media (max-width: 1222px) and (min-width: 769px) {
+    .сomparison_of_regions .cats-wrap_r {
+        overflow-x: hidden;
+    }
+    .сomparison_of_regions .cats_r,
+    .сomparison_of_regions .into-cats_r {
+        width: 100%;
+    }
+    .сomparison_of_regions .into-cats_r {
+        display: flex;
+    }
+    .сomparison_of_regions .cat-item_r {
+        flex: 1 1 0;
+        min-width: 0;
+        margin: 0;
+    }
+    .сomparison_of_regions .cats-wrap_r .cats_r div {
+        margin-left: 0;
+        margin-right: 0;
+    }
+    .сomparison_of_regions .vibor-wrap,
+    .сomparison_of_regions .vibor-wrap1,
+    .сomparison_of_regions .vibor-reg {
+        width: 100% !important;
+        box-sizing: border-box;
+    }
+    .сomparison_of_regions .reg-img-v {
+        width: calc(100% - 16px);
+        height: auto;
+        aspect-ratio: 214 / 187;
+    }
+    .сomparison_of_regions .dio {
+        width: calc(100% - 8px) !important;
+        height: auto !important;
+        aspect-ratio: 236 / 231;
+    }
+    .сomparison_of_regions .wrap-pogoda {
+        width: 100%;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
+    .сomparison_of_regions .wrap-flex > div,
+    .сomparison_of_regions .wrap-grid > div {
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+    }
+    .сomparison_of_regions .wrap-pogoda > div {
+        height: auto;
+        min-height: 72px;
+        box-sizing: border-box;
+    }
+    .сomparison_of_regions .wrap-pogoda span {
+        font-size: 14px;
+        line-height: 18px;
+    }
+}
+
+/* Reviews dots were shifted left and widened the page just above 944px. */
+@media (max-width: 1024px) {
+    .reviews-section {
+        overflow-x: hidden;
+    }
+}
+
+/* Tourist reviews: photo background had a transparent bottom, and the mobile slider card did not fill the row. */
+.reviews-section.google.treveler.reviews2.s-flexibol-tourist-reviews {
+    background-color: #8fbfa8;
+}
+
+@media (max-width: 768px) {
+    .reviews-section.google.treveler.reviews2.s-flexibol-tourist-reviews {
+        padding-top: 48px;
+    }
+}
+
+/* On narrow phones every .container-4 h2 gets 47px top padding, which doubles the advice heading gap. */
+@media (max-width: 472px) {
+    .advice .advice-title {
+        padding-top: 0;
+    }
+}
+
+@media (max-width: 950px) {
+    .reviews-section.s-flexibol-tourist-reviews .reviews-container-into.caruael_t {
+        position: relative;
+        left: 0;
+        padding-bottom: 78px;
+    }
+
+    .reviews-section.s-flexibol-tourist-reviews .carousel_m {
+        position: static;
+    }
+
+    .reviews-section.s-flexibol-tourist-reviews .carousel-wrapper_m {
+        padding: 8px 0 12px;
+        container-type: inline-size;
+    }
+
+    .reviews-section.s-flexibol-tourist-reviews .carousel-block_m {
+        width: calc(100cqw - 32px) !important;
+        margin-right: 16px !important;
+        margin-left: 16px !important;
+    }
+
+    .reviews-section.s-flexibol-tourist-reviews .caruael_t .wrap-dots-wra,
+    .reviews-section.s-flexibol-tourist-reviews .df-reviews2 .googl2 .wrap-dots-wra,
+    html[dir="rtl"] .reviews-section.s-flexibol-tourist-reviews .caruael_t .wrap-dots-wra {
+        position: absolute;
+        left: 12px !important;
+        right: 12px !important;
+        width: auto !important;
+        bottom: 16px;
+        top: auto !important;
+        margin: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        z-index: 2;
+    }
+
+    .reviews-section.google.treveler.reviews2.s-flexibol-tourist-reviews .wrap-dots-wra .carousel-button-left_m,
+    .reviews-section.google.treveler.reviews2.s-flexibol-tourist-reviews .wrap-dots-wra .carousel-button-right_m {
+        left: 0 !important;
+        right: auto !important;
+        position: relative !important;
+    }
+
+    .reviews-section.s-flexibol-tourist-reviews .wrap-order-t {
+        position: absolute;
+        left: 50%;
+        bottom: 10px;
+        transform: translateX(-50%);
+        margin: 0;
+        z-index: 3;
+    }
+
+    .reviews-section.s-flexibol-tourist-reviews .wrap-order-t .order-mr {
+        margin-top: 0;
+        width: auto;
+        max-width: calc(100vw - 148px);
+        padding-left: 12px;
+        padding-right: 12px;
+        white-space: nowrap;
+        box-sizing: border-box;
+        transform: none;
+    }
+}
+
+@media (max-width: 370px) {
+    .reviews-section.s-flexibol-tourist-reviews .wrap-order-t .order-mr,
+    .reviews-section.s-flexibol-tourist-reviews .wrap-order-t .order-mr span,
+    .reviews-section.s-flexibol-tourist-reviews .wrap-order-t .order-mr bdi {
+        font-size: 14px;
+    }
+
+    .reviews-section.s-flexibol-tourist-reviews .wrap-order-t .order-mr {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+}
+
+@media (max-width: 340px) {
+    .reviews-section.s-flexibol-tourist-reviews .wrap-order-t .order-mr,
+    .reviews-section.s-flexibol-tourist-reviews .wrap-order-t .order-mr span,
+    .reviews-section.s-flexibol-tourist-reviews .wrap-order-t .order-mr bdi {
+        font-size: 13px;
+    }
+
+    .reviews-section.s-flexibol-tourist-reviews .wrap-order-t .order-mr {
+        padding-left: 8px;
+        padding-right: 8px;
+        max-width: calc(100vw - 132px);
+    }
+}
+
+@media (max-width: 320px) {
+    .reviews-section.s-flexibol-tourist-reviews .wrap-order-t .order-mr,
+    .reviews-section.s-flexibol-tourist-reviews .wrap-order-t .order-mr span,
+    .reviews-section.s-flexibol-tourist-reviews .wrap-order-t .order-mr bdi {
+        font-size: 12px;
+    }
+
+    .reviews-section.s-flexibol-tourist-reviews .wrap-order-t .order-mr {
+        padding-left: 6px;
+        padding-right: 6px;
+    }
+}
+
+/* Decorative weather ellipse was wider than the tablet viewport. */
+@media (max-width: 1100px) and (min-width: 853px) {
+    .slider-pogoda {
+        overflow-x: hidden;
+    }
+    .slider-pogoda .Ellipse523 {
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+    }
+}

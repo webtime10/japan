@@ -56,9 +56,6 @@ if ( $image_1_url === '' ) {
 					<img class="floating-mountains" src="<?php echo esc_url( $image_1_url ); ?>" alt="">
 				</div>
 				<div class="text-end">
-					<?php if ( ! empty( $title ) ) : ?>
-						<h2><?php echo wp_kses_post( $title ); ?></h2>
-					<?php endif; ?>
 					<?php if ( $text_1 ) : ?>
 						<div class="short-text-1">
 							<?php echo wp_kses_post( $text_1 ); ?>

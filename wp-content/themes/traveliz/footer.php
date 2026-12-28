@@ -20,6 +20,12 @@ $ua_footer_sitemap_links   = get_field( 'ua_footer_sitemap_links', 'option' );
 
 ?>
 
+<?php
+if ( function_exists( 'traveliz_ai_render_reviewed_date' ) ) {
+	traveliz_ai_render_reviewed_date();
+}
+?>
+
 <footer>
     <div class="container-6">
         <div class="footer-into">

@@ -235,7 +235,7 @@ jQuery(document).ready(function($) {
 	}
 
 	function left_carusel_m(carusel_m, skipUpdate_m){
-	   var block_width_m = $(carusel_m).find('.carousel-block_m').outerWidth();
+	   var block_width_m = $(carusel_m).find('.carousel-block_m').outerWidth(true);
 	   $(carusel_m).find(".carousel-items_m .carousel-block_m").eq(-1).clone().prependTo($(carusel_m).find(".carousel-items_m")); 
 	   $(carusel_m).find(".carousel-items_m").css({"left":"-"+block_width_m+"px"});
 	   $(carusel_m).find(".carousel-items_m .carousel-block_m").eq(-1).remove();    
@@ -250,7 +250,7 @@ jQuery(document).ready(function($) {
 	}
 	
 	function right_carusel_m(carusel_m, skipUpdate_m){
-	   var block_width_m = $(carusel_m).find('.carousel-block_m').outerWidth();
+	   var block_width_m = $(carusel_m).find('.carousel-block_m').outerWidth(true);
 	   $(carusel_m).find(".carousel-items_m").animate({left: "-"+ block_width_m +"px"}, 200, function(){
 		  $(carusel_m).find(".carousel-items_m .carousel-block_m").eq(0).clone().appendTo($(carusel_m).find(".carousel-items_m")); 
 	      $(carusel_m).find(".carousel-items_m .carousel-block_m").eq(0).remove(); 
@@ -288,7 +288,7 @@ jQuery(document).ready(function($) {
 	      if(remaining_m === 0) return;
 	      
 	      if(remaining_m > 0){
-	         var block_width_m = $(carusel_m).find('.carousel-block_m').outerWidth();
+	         var block_width_m = $(carusel_m).find('.carousel-block_m').outerWidth(true);
 	         $(carusel_m).find(".carousel-items_m").animate({left: "-"+ block_width_m +"px"}, 200, function(){
 	            $(carusel_m).find(".carousel-items_m .carousel-block_m").eq(0).clone().appendTo($(carusel_m).find(".carousel-items_m")); 
 	            $(carusel_m).find(".carousel-items_m .carousel-block_m").eq(0).remove(); 
@@ -296,7 +296,7 @@ jQuery(document).ready(function($) {
 	            animateStep_m(remaining_m - 1);
 	         });
 	      } else {
-	         var block_width_m = $(carusel_m).find('.carousel-block_m').outerWidth();
+	         var block_width_m = $(carusel_m).find('.carousel-block_m').outerWidth(true);
 	         $(carusel_m).find(".carousel-items_m .carousel-block_m").eq(-1).clone().prependTo($(carusel_m).find(".carousel-items_m")); 
 	         $(carusel_m).find(".carousel-items_m").css({"left":"-"+block_width_m+"px"});
 	         $(carusel_m).find(".carousel-items_m .carousel-block_m").eq(-1).remove();    

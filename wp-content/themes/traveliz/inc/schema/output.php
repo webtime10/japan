@@ -183,6 +183,9 @@ if ( ! function_exists( 'traveliz_schema_output_json_ld' ) ) {
 	 * Print JSON-LD scripts in head.
 	 */
 	function traveliz_schema_output_json_ld() {
+		if ( function_exists( 'traveliz_ai_page_has_schema' ) && traveliz_ai_page_has_schema( get_queried_object_id() ) ) {
+			return;
+		}
 		$schema = traveliz_schema_generate_graph();
 		if ( empty( $schema ) || ! is_array( $schema ) ) {
 			return;

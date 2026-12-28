@@ -7,6 +7,7 @@ require get_template_directory() . '/inc/schema/helpers.php';
 require get_template_directory() . '/inc/schema/faq.php';
 require get_template_directory() . '/inc/schema/flexible.php';
 require get_template_directory() . '/inc/schema/output.php';
+require get_template_directory() . '/inc/schema/ai-article.php';
 require get_template_directory() . '/inc/page-comments.php';
 
 if ( ! defined( '_S_VERSION' ) ) {

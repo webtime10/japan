@@ -267,4 +267,3 @@ if ($green_group) :
     </div>
 </header>
 
-
