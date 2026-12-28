@@ -89,7 +89,7 @@ jQuery(document).ready(function($) {
     }
 
     function getMapRegionFillPaths($region) {
-        return $region.find('path').filter(function() {
+        return $region.find('path, polygon').filter(function() {
             const fill = ($(this).attr('fill') || '').toLowerCase();
             return fill === '#6f9c76';
         });
@@ -315,7 +315,7 @@ jQuery(document).ready(function($) {
     /**
      * 3. ОБРАБОТЧИКИ КЛИКОВ (КАРТА И МАРКЕР)
      */
-    $(document).on('click', 'svg g[name] path, svg > g[name]', function() {
+    $(document).on('click', 'svg g[name] path, svg g[name] polygon, svg > g[name]', function() {
         const $region = getRegionFromClickTarget($(this));
         if (!$region.length) {
             return;
@@ -4131,7 +4131,7 @@ $map_title = get_field('title_map_setting', 'option');
 		h-0.61v0.108l0.039,0.115l0.546,0.08l0.943,0.309c0.026,0.009,0.05,0.021,0.072,0.037l0.4,0.301c0.063,0.048,0.1,0.121,0.1,0.2v0.5
 		L436.441,562.077z"/>
 </g>
-<g>
+<g id="JP13" name="tokyo">
 	<polygon fill="#6F9C76" points="437.449,531.128 438.051,534.028 437.949,534.829 437.75,535.329 437.449,536.329 437.051,536.128 
 		436.75,536.528 436.648,537.028 436.25,536.729 436.148,536.128 435.75,536.128 435.549,536.829 435.25,537.431 434.75,536.931 
 		434.85,536.03 434.549,535.63 434.35,536.429 434.648,537.53 435.049,538.229 435.049,538.628 435.549,539.729 435.148,540.128 
